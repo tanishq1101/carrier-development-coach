@@ -12,6 +12,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
       className={`theme-toggle ${className}`}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}

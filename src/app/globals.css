@@ -8,13 +8,23 @@
 
 /* ── Tailwind Theme Tokens ──────────────────────────── */
 @theme {
-  --color-primary: #6366f1;
-  --color-primary-light: #8083ff;
-  --color-primary-dim: #6366f1;
-  --color-on-primary: #ffffff;
-  --color-success: #10b981;
-  --color-success-dim: #059669;
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-container);
+  --color-primary-dim: var(--primary-dim);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-success-dim: color-mix(in srgb, var(--success) 82%, black);
   --color-tertiary: #f59e0b;
+  --color-surface-base: var(--surface-base);
+  --color-surface-low: var(--surface-low);
+  --color-surface: var(--surface);
+  --color-surface-high: var(--surface-high);
+  --color-surface-highest: var(--surface-highest);
+  --color-surface-lowest: var(--surface-lowest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
 }
 
 /* ─────────────────────────────────────────────────────
@@ -93,9 +103,21 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-*,
-*::before,
-*::after {
+:where(
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  .card,
+  .tool-card,
+  .testimonial-card,
+  .stat-card,
+  .theme-toggle,
+  .btn-primary,
+  .btn-ghost,
+  .btn-outline-primary
+) {
   transition: background-color 0.25s ease, border-color 0.25s ease,
     color 0.15s ease, box-shadow 0.25s ease;
 }
@@ -353,6 +375,10 @@ body {
   color: var(--on-surface);
   border-color: var(--border-hover);
 }
+.theme-toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+  outline-offset: 2px;
+}
 
 /* ─────────────────────────────────────────────────────
    GLASS UTILITY
@@ -436,7 +462,8 @@ textarea.input-field {
 .hero-search input::placeholder {
   color: var(--outline);
 }
-.hero-search button {
+.hero-search button,
+.hero-search-cta {
   background: var(--primary);
   color: var(--on-primary);
   border: none;
@@ -451,14 +478,26 @@ textarea.input-field {
   transition: all 0.2s ease;
   white-space: nowrap;
   font-family: inherit;
+  text-decoration: none;
 }
-.hero-search button:hover {
+.hero-search button:hover,
+.hero-search-cta:hover {
   opacity: 0.9;
   transform: scale(1.02);
 }
-[data-theme="light"] .hero-search button {
+[data-theme="light"] .hero-search button,
+[data-theme="light"] .hero-search-cta {
   background: #4f46e5;
   color: #ffffff;
+}
+
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible,
+.btn-outline-primary:focus-visible,
+.hero-search button:focus-visible,
+.hero-search-cta:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 72%, transparent);
+  outline-offset: 2px;
 }
 
 /* ─────────────────────────────────────────────────────
@@ -634,6 +673,17 @@ nextjs-portal { display: none !important; }
 body > [data-nextjs-toast],
 #__next-build-indicator,
 [data-nextjs-dialog-overlay] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* ─────────────────────────────────────────────────────
    CLERK DARK THEME OVERRIDES

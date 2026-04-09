@@ -187,8 +187,10 @@ export default async function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link href="/sign-in" className="btn-ghost text-sm px-4 py-2">Sign In</Link>
-                <Link href="/sign-up" className="btn-primary text-sm px-5 py-2">
+                <Link href="/sign-in" className="btn-ghost text-sm px-4 py-2 hidden sm:inline-flex">
+                  Sign In
+                </Link>
+                <Link href="/sign-up" className="btn-primary text-sm px-4 sm:px-5 py-2">
                   Get Started
                 </Link>
               </>
@@ -249,10 +251,8 @@ export default async function LandingPage() {
                 placeholder="Where do you want your career to go?"
                 readOnly
               />
-              <Link href="/sign-in">
-                <button>
-                  Start Free <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+              <Link href="/sign-in" className="hero-search-cta">
+                Start Free <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           )}
@@ -269,7 +269,7 @@ export default async function LandingPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto animate-in-delay-3">
           {stats.map((s) => (
             <div key={s.label} className="stat-card flex flex-col items-center gap-1.5">
-              <s.icon className="w-4.5 h-4.5" style={{ color: s.color }} />
+              <s.icon className="w-[18px] h-[18px]" style={{ color: s.color }} />
               <p className="text-2xl font-extrabold animate-count" style={{ color: "var(--on-surface)" }}>
                 {s.value}
               </p>

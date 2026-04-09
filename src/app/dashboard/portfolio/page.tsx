@@ -123,7 +123,7 @@ export default function PortfolioPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
           <button
             onClick={() => { setLoading(true); setKey((k) => k + 1); }}
             className="btn-ghost text-xs flex items-center gap-1.5 px-3 py-2"
@@ -165,11 +165,11 @@ export default function PortfolioPage() {
       </div>
 
       {/* ── Footer Nav ───────────────────────────── */}
-      <div className="flex items-center justify-between pt-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-1">
         <Link href="/dashboard/interview" className="btn-ghost text-sm flex items-center gap-2">
           <ArrowLeft className="w-4 h-4" /> Back to Mock Interviewer
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 sm:justify-end">
           <a
             href={LIVE_URL}
             target="_blank"
