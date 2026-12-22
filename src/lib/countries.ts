@@ -1,0 +1,2 @@
+/** Suggestions only. Any country can be typed. */
+export const COUNTRIES = "Argentina,Australia,Austria,Bangladesh,Belgium,Brazil,Canada,Chile,Colombia,Czechia,Denmark,Egypt,Finland,France,Germany,Greece,Hong Kong,Hungary,India,Indonesia,Ireland,Israel,Italy,Japan,Kenya,Malaysia,Mexico,Nepal,Netherlands,New Zealand,Nigeria,Norway,Pakistan,Philippines,Poland,Portugal,Romania,Saudi Arabia,Singapore,South Africa,South Korea,Spain,Sri Lanka,Sweden,Switzerland,Thailand,Turkey,Ukraine,United Arab Emirates,United Kingdom,United States,Vietnam".split(",");

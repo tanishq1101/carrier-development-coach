@@ -1,0 +1,64 @@
+import { CheckCircle2, CircleDashed, Download } from "lucide-react";
+import type { Metadata } from "next";
+import { ProfileForm } from "@/components/profile-form";
+import { DeleteAccount, PasswordForm } from "@/components/settings/account";
+import { PageHead, Panel } from "@/components/ui/primitives";
+import { aiEnabled, aiProvider } from "@/server/ai";
+import { requireUser } from "@/server/auth/session";
+import { hasPassword } from "@/server/services/account";
+import { getProfile } from "@/server/services/profile";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const [profile, password] = await Promise.all([getProfile(user.id), hasPassword(user.id)]);
+  const ai = aiEnabled();
+  return (
+    <>
+      <PageHead title="Settings" />
+      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-6">
+          <Panel title="What you're aiming for" note="Everything else is judged against this. Change the role and run the skill check again.">
+            <ProfileForm values={profile} />
+          </Panel>
+          <Panel title="AI model">
+            <p className="flex items-start gap-3 text-sm">
+              {ai ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" /> : <CircleDashed className="mt-0.5 size-5 shrink-0 text-soft" aria-hidden="true" />}
+              <span>
+                <span className="block font-semibold">{ai ? `Connected to ${aiProvider()?.label}` : "Not connected"}</span>
+                <span className="text-soft">
+                  {ai ? "Used for resume reviews, tailored questions, interview marking, cover letters and the coach. If it stops answering, the built-in versions take over." : "Everything works with built-in rules. The site's owner can add a key in the server settings to turn on AI feedback."}
+                </span>
+              </span>
+            </p>
+          </Panel>
+        </div>
+        <div className="grid gap-6">
+          <Panel title="Account">
+            <dl className="mb-5 grid gap-2 text-sm">
+              <div>
+                <dt className="text-soft">Name</dt>
+                <dd className="font-medium">{user.name}</dd>
+              </div>
+              <div>
+                <dt className="text-soft">Email</dt>
+                <dd className="break-all font-medium">{user.email}</dd>
+              </div>
+            </dl>
+            {password ? <PasswordForm /> : <p className="text-sm text-soft">You sign in through Google or GitHub, so there is no password here.</p>}
+          </Panel>
+          <Panel title="Your data">
+            <p className="mb-4 text-sm text-soft">One file with everything stored about you.</p>
+            <a href="/api/account" download className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-soft">
+              <Download className="size-4" aria-hidden="true" /> Download my data
+            </a>
+            <div className="mt-6 border-t border-line pt-5">
+              <DeleteAccount hasPassword={password} />
+            </div>
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

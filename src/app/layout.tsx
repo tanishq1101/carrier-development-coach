@@ -1,44 +1,38 @@
-import type { Metadata } from "next";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { ClerkProviderWrapper } from "@/components/ClerkProviderWrapper";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import type { ReactNode } from "react";
+import { themeScript } from "@/components/theme";
+import { ToastProvider } from "@/components/ui/toast";
+import { brand } from "@/lib/brand";
 import "./globals.css";
 
+const archivo = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "CareerCDC — AI-Powered Career Development Coach",
-  description:
-    "Analyze your resume, bridge skill gaps, practice mock interviews, and build your portfolio — all in one guided AI pipeline.",
-  keywords: [
-    "AI",
-    "career development",
-    "resume analyzer",
-    "skill suggester",
-    "mock interview",
-    "portfolio",
-    "career coach",
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  title: { default: `${brand.name}, ${brand.descriptor.toLowerCase()}`, template: `%s | ${brand.name}` },
+  description: brand.description,
+  openGraph: { title: brand.name, description: brand.description, type: "website" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eff3f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1f19" },
   ],
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" className={archivo.variable} data-theme="light" suppressHydrationWarning>
       <head>
-        {/* Anti-FOUC: Set theme before first paint */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('cdc-theme');var p=window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t||p);}catch(e){}})();`,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="antialiased min-h-screen bg-surface-base text-on-surface">
-        <ThemeProvider>
-          <ClerkProviderWrapper>
-            {children}
-          </ClerkProviderWrapper>
-        </ThemeProvider>
+      <body>
+        <a href="#main" className="sr-only z-50 rounded-md bg-ink px-4 py-2 text-wall focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+          Skip to content
+        </a>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

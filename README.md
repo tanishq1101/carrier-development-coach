@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Newel, a career development coach
 
-## Getting Started
+One site, one sign-in and one database for the whole job search. You add a resume, see what screening software makes of it, close your skill gaps, find jobs you fit, practise the interview, and start again from a stronger place.
 
-First, run the development server:
+It replaces the resume analyser, skill suggester, mock interviewer and gateway projects, which ran as separate sites.
+
+## Run it
+
+Needs Node 22 or newer. No database or keys required.
+
+```bash
+npm install
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and create an account. Data goes into an embedded Postgres in `.data/`. Delete that folder to start clean.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Add an AI key
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything works without one, using built-in rules. A key adds written resume reviews, questions tailored to a job, closer interview marking, cover letters in full sentences and an open-ended coach.
 
-## Learn More
+Put one line in `.env.local`, then restart:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+GROQ_API_KEY=your-key
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`ANTHROPIC_API_KEY` works the same way. OpenAI and other providers need a model name too: see `.env.example`. Settings shows which model is connected, and each result says whether it came from a model or from rules. If the model fails, the built-in result is used.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Claude's default model here requires 30-day data retention on your Anthropic account. Set `AI_MODEL` to use a different one.
 
-## Deploy on Vercel
+## The tabs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Tab | What it does |
+| --- | --- |
+| Overview | Where you are in the cycle, a readiness score and the next step |
+| Resume | ATS score from ten checks, the line behind each lost point, rewrites, version history |
+| Skills | Compares you with a role: proven, only claimed or missing, with demand from live ads |
+| Plan | Fixes and learning in order, fitted to your hours a week |
+| Jobs | Live listings ranked by fit, a tracker, a cover letter, and jobs you paste in |
+| Interview | Practice or secure mode, spoken or typed, with a report |
+| Coach | Answers from your own results. Also opens beside every other tab |
+| Portfolio | A public page built from your resume |
+| Settings | Target role, password, data download, account deletion |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to Vercel
+
+1. Create a Postgres database (Neon and Supabase both have free tiers).
+2. Import this repository and set `DATABASE_URL` and `AUTH_SECRET`.
+3. Deploy. The build applies database migrations before it compiles.
+
+On any other host, run `npm run db:migrate && npm run build && npm start`, set `APP_URL`, and put it behind a proxy that sets `x-forwarded-for`, because sign-in limits count by address.
+
+## Commands
+
+| | |
+| --- | --- |
+| `npm test` | Unit and service tests, on a real in-memory Postgres |
+| `npm run typecheck` | Types |
+| `npm run lint` | Lint |
+| `npm run db:generate` | Writes a migration after you edit `src/server/db/schema.ts` |
+
+How it's put together, and how to add or remove a feature: [docs/architecture.md](docs/architecture.md).
+
+## Known limits
+
+- Secure mode records what a browser can see. It can't stop a second phone or a person in the room, so don't treat it as proctoring.
+- Built-in marking looks for the points a good answer covers, detail, reasoning and order. It can't tell whether a claim is true.
+- Skill data covers the roles listed in `src/server/engines/taxonomy.ts`. Other roles work with fewer checks.
+- The free job feeds lean towards remote and tech work. An Adzuna key adds local jobs.
+- Voice answers use the browser's own speech recognition. Chrome sends that audio to Google.
