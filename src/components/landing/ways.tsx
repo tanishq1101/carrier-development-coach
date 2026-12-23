@@ -1,8 +1,15 @@
-import { StageGlyph } from "@/components/stair-glyph";
+"use client";
+
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Place, TreadState } from "@/components/scene/tower";
+import { useTower } from "@/components/scene/use-tower";
+import { Logo, StageGlyph } from "@/components/stair-glyph";
 import { ButtonLink } from "@/components/ui/primitives";
 
-const STAGE = { Resume: 0, Skills: 1, Plan: 2, Jobs: 3, Interview: 4 } as const;
-type Stop = [keyof typeof STAGE, string];
+const STAGES = ["Resume", "Skills", "Plan", "Jobs", "Interview"] as const;
+type Stop = [(typeof STAGES)[number], string];
 
 const WAYS: { who: string; start: string; route: Stop[] }[] = [
   {
@@ -43,41 +50,102 @@ const WAYS: { who: string; start: string; route: Stop[] }[] = [
   },
 ];
 
-/** Four routes through the app. These are ours, not customer stories, and the page says so. */
+const TREADS = 6;
+
+/** The treads a route covers, in walking order. Two stops on one stage share its flight. */
+function treadsOf(route: Stop[]) {
+  const flights = [...new Set(route.map(([s]) => STAGES.indexOf(s)))];
+  const path = flights.flatMap((f) => Array.from({ length: TREADS }, (_, k) => f * TREADS + k));
+  const states = Array.from({ length: STAGES.length * TREADS }, (_, i): TreadState => (path.includes(i) ? "now" : "open"));
+  return { path, states };
+}
+
+/** Four routes through the app, walked on the model. These are ours, not customer stories, and the page says so. */
 export function Ways() {
+  const [way, setWay] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<(HTMLLIElement | null)[]>([]);
+  const onPlace = useCallback((at: Place[]) => {
+    const box = canvas.current;
+    if (!box) return;
+    at.forEach((p, i) => {
+      const el = labels.current[i];
+      if (!el) return;
+      const half = el.offsetWidth / 2 + 4;
+      el.style.transform = `translate(${Math.min(box.clientWidth - half, Math.max(half, p.x)).toFixed(1)}px, ${Math.max(el.offsetHeight, p.y).toFixed(1)}px) translate(-50%, -100%)`;
+    });
+  }, []);
+  const { tower, state } = useTower(canvas, { onPlace });
+  const { route } = WAYS[way];
+
+  useEffect(() => {
+    if (!tower) return;
+    const { path, states } = treadsOf(WAYS[way].route);
+    tower.setTreads(states, true);
+    tower.walk(path);
+  }, [tower, way]);
+
   return (
     <section id="how" data-section="how" className="relative z-20 border-t border-line bg-wall">
-      <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8 lg:px-12">
-        <div className="max-w-[60ch]">
+      <div className="mx-auto grid max-w-[90rem] gap-x-14 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:px-12 lg:py-28">
+        <div className="max-w-[60ch] lg:col-start-1">
           <h2 className="text-[clamp(1.75rem,1.2rem+2vw,2.75rem)]">You don&rsquo;t have to start at the bottom</h2>
-          <p className="mt-4 text-soft">Four situations people arrive in, and the order we&rsquo;d take the stages in each. These are suggested routes, not customer stories.</p>
+          <p className="mt-4 text-soft">Pick what sounds like you and watch the order we&rsquo;d take the stages in. These are suggested routes, not customer stories.</p>
         </div>
-        <ul className="mt-12 divide-y divide-line border-y border-line">
-          {WAYS.map((w) => (
-            <li key={w.who} className="grid gap-x-14 gap-y-7 py-10 lg:grid-cols-[1fr_2.4fr]">
-              <div>
-                <h3 className="text-[1.375rem]">{w.who}</h3>
-                <p className="mt-2 max-w-[40ch] text-soft">{w.start}</p>
-              </div>
-              <ol className="grid gap-7 md:grid-cols-3 md:gap-0">
-                {w.route.map(([stage, text], i) => (
-                  <li key={i} className="relative grid grid-cols-[3rem_1fr] gap-x-4 md:block md:pr-8">
-                    {/* The rail joins one stop to the next: down the side on a phone, across on a wider screen. */}
-                    {i < w.route.length - 1 && <span aria-hidden="true" className="absolute -bottom-7 left-6 top-12 w-0.5 -translate-x-1/2 bg-brass md:bottom-auto md:left-14 md:right-2 md:top-6 md:h-0.5 md:w-auto md:-translate-y-1/2 md:translate-x-0" />}
-                    <StageGlyph index={STAGE[stage]} className="size-12 text-dado dark:text-on-dado-soft" />
-                    <div className="md:mt-4">
-                      <p className="font-semibold">{stage}</p>
-                      <p className="mt-1 text-sm text-soft">{text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </li>
-          ))}
-        </ul>
-        <ButtonLink href="/sign-up" size="lg" className="mt-10">
-          Create your account
-        </ButtonLink>
+
+        <div aria-hidden="true" className="relative mt-6 h-[20rem] sm:h-[26rem] lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:h-[min(40rem,calc(100dvh-8rem))]">
+          {state === "none" && <Logo className="absolute inset-0 m-auto size-72 text-dado dark:text-on-dado-soft" />}
+          <canvas ref={canvas} className={clsx("absolute inset-0 size-full transition-opacity duration-700", state === "ready" ? "opacity-100" : "opacity-0")} />
+          <ul className={clsx("pointer-events-none transition-opacity duration-500", state === "ready" ? "opacity-100" : "opacity-0")}>
+            {STAGES.map((s, i) => {
+              const stops = route.flatMap(([name], n) => (name === s ? [n + 1] : []));
+              return (
+                <li
+                  key={s}
+                  ref={(el) => void (labels.current[i] = el)}
+                  className={clsx(
+                    "absolute left-0 top-0 whitespace-nowrap rounded-md text-sm font-semibold transition-colors duration-300 will-change-transform",
+                    stops.length ? "z-10 bg-dado px-3 py-1.5 text-on-dado shadow-panel" : "bg-wall/85 px-2 py-0.5 text-soft",
+                  )}
+                >
+                  {stops.length > 0 && <span className="tabular mr-1.5 text-brass">{stops.join(" and ")}</span>}
+                  {s}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="mt-8 lg:col-start-1 lg:mt-10">
+          <div className="border-t border-line">
+            {WAYS.map((w, i) => (
+              <details key={w.who} name="way" open={i === way} onToggle={(e) => e.currentTarget.open && setWay(i)} className="group border-b border-line">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-[1.25rem] text-soft transition-colors group-open:text-ink group-hover:text-ink">{w.who}</h3>
+                  <ChevronDown className="size-5 shrink-0 text-soft transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="pb-7">
+                  <p className="max-w-[52ch] text-soft">{w.start}</p>
+                  <ol className="mt-6 grid gap-6">
+                    {w.route.map(([stage, text], n) => (
+                      <li key={n} className="relative grid grid-cols-[2.75rem_1fr] gap-x-4">
+                        {n < w.route.length - 1 && <span aria-hidden="true" className="absolute -bottom-6 left-[1.375rem] top-11 w-0.5 -translate-x-1/2 bg-brass" />}
+                        <StageGlyph index={STAGES.indexOf(stage)} className="size-11 text-dado dark:text-on-dado-soft" />
+                        <div>
+                          <p className="font-semibold">{stage}</p>
+                          <p className="mt-0.5 max-w-[52ch] text-soft">{text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </details>
+            ))}
+          </div>
+          <ButtonLink href="/sign-up" size="lg" className="mt-10">
+            Create your account
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

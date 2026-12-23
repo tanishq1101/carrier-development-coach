@@ -5,10 +5,12 @@ import { CheckForm } from "@/components/skills/check-form";
 import { ConfirmSkill } from "@/components/skills/confirm-skill";
 import { ActButton } from "@/components/ui/act-button";
 import { History, Meter } from "@/components/ui/charts";
-import { ButtonLink, Chip, Empty, PageHead, Panel } from "@/components/ui/primitives";
+import { ButtonLink, Chip, Empty, Panel } from "@/components/ui/primitives";
+import { StageHead } from "@/components/ui/stage-head";
 import { ago, day, plural } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import type { SkillRow, SkillState, Tier } from "@/server/engines/skills-gap";
+import { skillsSteps } from "@/server/engines/steps";
 import { getProfile } from "@/server/services/profile";
 import { latestResume } from "@/server/services/resume";
 import { confirmedSkills, latestSkillCheck, skillHistory } from "@/server/services/skills";
@@ -30,10 +32,14 @@ export default async function SkillsPage() {
   const user = await requireUser();
   const [check, resume, profile, confirmed, history] = await Promise.all([latestSkillCheck(user.id), latestResume(user.id), getProfile(user.id), confirmedSkills(user.id), skillHistory(user.id)]);
 
+  const stale = Boolean(check && resume && check.resumeId !== resume.id);
+  const steps = skillsSteps({ role: check?.report.role ?? profile.targetRole, hasResume: Boolean(resume), report: check?.report ?? null, stale });
   if (!resume)
     return (
       <>
-        <PageHead art="skills" title="Skills">Each skill a role needs, checked against what your resume shows you doing.</PageHead>
+        <StageHead art="skills" title="Skills" steps={steps}>
+          Each skill a role needs, checked against what your resume shows you doing.
+        </StageHead>
         <Empty title="Add your resume first" action={<ButtonLink href="/dashboard/resume">Add resume</ButtonLink>}>
           The comparison reads your real work, so it needs something to read.
         </Empty>
@@ -42,8 +48,10 @@ export default async function SkillsPage() {
   if (!check)
     return (
       <>
-        <PageHead art="skills" title="Skills">Each skill a role needs, checked against what your resume shows you doing and how often live job ads ask for it.</PageHead>
-        <Panel className="max-w-2xl">
+        <StageHead art="skills" title="Skills" steps={steps}>
+          Each skill a role needs, checked against what your resume shows you doing and how often live job ads ask for it.
+        </StageHead>
+        <Panel id="compare" className="max-w-2xl">
           <CheckForm role={profile.targetRole} again={false} />
         </Panel>
       </>
@@ -51,7 +59,6 @@ export default async function SkillsPage() {
 
   const { report } = check;
   const mine = new Set(confirmed);
-  const stale = check.resumeId !== resume.id;
   const trend = history.filter((h) => h.role === report.role).reverse().slice(-12);
   const row = (r: SkillRow) => {
     const s = STATE[r.state];
@@ -64,7 +71,8 @@ export default async function SkillsPage() {
           </p>
           {r.proof && <p className="mt-0.5 text-sm text-soft">{r.proof}</p>}
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-soft">
-            {r.state === "listed" && !r.proof && <span>{mine.has(r.skill) ? "You confirmed it, but no resume line shows it" : "Named on your resume, but no line shows you using it"}</span>}
+            {r.via && !r.proof && <span>Not written on your resume. {r.via} suggests you know it, so name it</span>}
+            {r.state === "listed" && !r.proof && !r.via && <span>{mine.has(r.skill) ? "You confirmed it, but no resume line shows it" : "Named on your resume, but no line shows you using it"}</span>}
             {r.interview !== null && <span>Interviews: {r.interview} out of 100</span>}
             {(r.state === "missing" || mine.has(r.skill)) && <span className="-ml-2">{<ConfirmSkill skill={r.skill} role={report.role} on={mine.has(r.skill)} />}</span>}
           </div>
@@ -81,9 +89,9 @@ export default async function SkillsPage() {
 
   return (
     <>
-      <PageHead art="skills" title={`You fit ${report.role} at ${report.score}%`} action={<ButtonLink href="/dashboard/plan" tone="plain">Next: open your plan</ButtonLink>}>
+      <StageHead art="skills" title={`You fit ${report.role} at ${report.score}%`} steps={steps} action={<ButtonLink href="/dashboard/plan" tone="plain">Next: open your plan</ButtonLink>}>
         {report.counts.proven} proven, {report.counts.listed} only claimed, {report.counts.missing} missing. Checked {ago(check.createdAt)}.
-      </PageHead>
+      </StageHead>
       {stale && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn-wash px-5 py-4 text-sm">
           <p>You&rsquo;ve added a newer resume since this check.</p>
@@ -97,7 +105,7 @@ export default async function SkillsPage() {
           {(["core", "useful", "bonus"] as const).map((tier) => {
             const rows = report.rows.filter((r) => r.tier === tier);
             return rows.length ? (
-              <Panel key={tier} title={TIER[tier].title} note={TIER[tier].note}>
+              <Panel key={tier} id={tier} title={TIER[tier].title} note={TIER[tier].note}>
                 <ul className="divide-y divide-line">{rows.map(row)}</ul>
               </Panel>
             ) : null;
@@ -109,7 +117,7 @@ export default async function SkillsPage() {
           </p>
         </div>
         <div className="grid gap-6">
-          <Panel title="Compare with a role">
+          <Panel id="compare" title="Compare with a role">
             <CheckForm key={report.role} role={report.role} again />
           </Panel>
           {report.path.length > 0 && (

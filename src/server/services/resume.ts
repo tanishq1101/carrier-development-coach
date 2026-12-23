@@ -3,7 +3,7 @@ import { z } from "zod";
 import { generateJson, untrusted } from "../ai";
 import { getDb, schema } from "../db";
 import { auditResume } from "../engines/ats";
-import { parseResume, type Layout } from "../engines/resume-parser";
+import { parseResume, PARSER_VERSION, type Layout } from "../engines/resume-parser";
 import { record } from "./activity";
 import { activeCycle } from "./cycle";
 import { AppError } from "./errors";
@@ -26,7 +26,14 @@ export type ResumeAiNotes = z.infer<typeof aiNotes>;
 
 export async function latestResume(userId: string) {
   const db = await getDb();
-  return db.query.resume.findFirst({ where: eq(t.userId, userId), orderBy: desc(t.version) });
+  const row = await db.query.resume.findFirst({ where: eq(t.userId, userId), orderBy: desc(t.version) });
+  if (!row || row.parsed.parser === PARSER_VERSION) return row;
+  // Read by an older version of the parser. Every score built on it would repeat its mistakes.
+  const profile = await getProfile(userId);
+  const parsed = parseResume(row.rawText, row.parsed.layout, new Date());
+  const ats = auditResume(parsed, row.rawText, profile.targetRole);
+  const [fresh] = await db.update(t).set({ parsed, ats, atsScore: ats.score }).where(eq(t.id, row.id)).returning();
+  return fresh ?? row;
 }
 
 export async function getResume(userId: string, id: string) {

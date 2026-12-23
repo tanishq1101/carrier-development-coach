@@ -52,6 +52,14 @@ Resume ──► Skills ──► Plan ──► Jobs ──► Interview
 
 **Add a job source:** write one function in `services/listings.ts` that returns listings. Caching, matching and "this feed is down" notices apply to it automatically.
 
+**Add an employer:** one line in `services/boards.ts`, if they publish jobs through Lever, Greenhouse, Ashby or SmartRecruiters.
+
+**Add a funding scheme:** one entry in `engines/support.ts`, with the official page you read it on.
+
+**Change the steps inside a stage:** `engines/steps.ts`. Like the stages, no step is stored: each one is worked out from results.
+
+**Change the 3D staircase:** `components/scene/tower.ts` draws it and knows nothing about the app. `use-tower.ts` loads it only when it is near the screen. The Overview and the home page both use it. It stops drawing when nothing moves, skips the motion for people who ask for less of it, and falls back to a picture without WebGL.
+
 **Add a role or skill:** one line in `engines/taxonomy.ts`.
 
 **Rename the product:** `src/lib/brand.ts`. The logo is `src/components/stair-glyph.tsx`, and `src/app/icon.svg` is the browser icon.

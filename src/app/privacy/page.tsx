@@ -54,7 +54,7 @@ export default function Page() {
             <strong>{model ? `The AI model, ${model}.` : "An AI model, when one is connected."}</strong> It gets the text a request needs: your resume for a review, your answers for marking, your results and question for the coach. A resume can contain your email and phone number, and they go with it. Your password is never sent. What a provider may do with the text depends on its plan. Google, for example, may use text sent on Gemini&rsquo;s free plan to improve its products, but not text sent on a paid plan.
           </li>
           <li>
-            <strong>Job feeds.</strong> {feeds.slice(0, -1).join(", ")} and {feeds.at(-1)}, where switched on, get the role and country you search for. They don&rsquo;t get your name or your resume.
+            <strong>Job feeds.</strong> {feeds.slice(0, -1).join(", ")} and {feeds.at(-1)}, where switched on, may get the role and country you search for. They don&rsquo;t get your name or your resume.
           </li>
         </ul>
       ),

@@ -1,6 +1,6 @@
 import type { ParsedResume, SectionKind } from "./resume-parser";
 import { reviewBullet, type BulletReview } from "./bullets";
-import { findRole } from "./taxonomy";
+import { findRole, impliedSkills } from "./taxonomy";
 
 /**
  * Scores a resume the way applicant tracking systems and the recruiters behind them read it.
@@ -178,6 +178,8 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
   const personal = PERSONAL.filter(([re]) => re.test(rawText)).map(([, name]) => name);
   if (personal.length)
     flag("personal", 3 * personal.length, "high", `Includes ${personal.join(", ")}`, "Remove it. Employers don't need it at this stage, it invites bias, and some discard resumes that carry it.");
+  if (resume.sections.some((s) => /declaration/i.test(s.heading)))
+    flag("personal", 1, "medium", "The declaration takes up space", "Remove \"I hereby declare\" and the signature line. Employers don't ask for it, and those lines could show one more result.");
   if (kinds.has("references") || /references (?:available )?(?:up)?on request/i.test(rawText))
     flag("personal", 1, "medium", "References take up space", "Remove the references section. Employers ask when they want them.");
   summary.personal = personal.length ? "Remove private details" : "Nothing private included";
@@ -186,6 +188,7 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
   /* Keywords */
   const role = targetRole ? findRole(targetRole) : undefined;
   const have = new Set(resume.skills.map((s) => s.name));
+  const implied = impliedSkills(have);
   let found: string[] = [];
   let missing: string[] = [];
   if (role) {
@@ -195,10 +198,19 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
     found = all.filter(([k]) => have.has(k)).map(([k]) => k);
     missing = all.filter(([k]) => !have.has(k)).map(([k]) => k);
     const total = all.reduce((n, [, w]) => n + w, 0);
-    const got = all.reduce((n, [k, w]) => n + (have.has(k) ? w : 0), 0);
+    const got = all.reduce((n, [k, w]) => n + (have.has(k) ? w : implied.has(k) ? w / 2 : 0), 0);
     // 80% coverage earns full marks: no real person has every keyword.
     points.keywords = Math.round(MAX.keywords * Math.min(1, got / total / 0.8));
-    const coreMissing = role.core.filter((k) => !have.has(k));
+    const hinted = missing.filter((k) => implied.has(k));
+    if (hinted.length)
+      issues.push({
+        check: "keywords",
+        severity: "high",
+        title: `${plural(hinted.length, "skill")} only implied`,
+        evidence: hinted.map((k) => `${k} (from ${implied.get(k)})`).join(", "),
+        fix: `Write the word itself. A person knows ${implied.get(hinted[0])} means ${hinted[0]}, but a search for "${hinted[0]}" won't find you.`,
+      });
+    const coreMissing = role.core.filter((k) => !have.has(k) && !implied.has(k));
     if (coreMissing.length)
       issues.push({
         check: "keywords",
@@ -219,7 +231,7 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
       });
     }
     summary.keywords = `${found.length} of ${all.length} ${role.name} skills found`;
-    if (!coreMissing.length) passed.push(`Every core ${role.name} skill is mentioned.`);
+    if (role.core.every((k) => have.has(k))) passed.push(`Every core ${role.name} skill is mentioned.`);
   } else {
     points.keywords = Math.round(MAX.keywords * Math.min(1, have.size / 14));
     found = [...have];
@@ -230,7 +242,7 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
 
   /* Results */
   const reviews = [
-    ...jobs.flatMap((e) => e.bullets.map((b) => reviewBullet(b, e.org || e.title))),
+    ...jobs.flatMap((e) => e.bullets.map((b) => reviewBullet(b, e.org || e.title, Boolean(e.dates && !e.dates.current && e.dates.start !== null)))),
     ...resume.projects.flatMap((e) => e.bullets.map((b) => reviewBullet(b, e.title || e.org))),
   ];
   if (!reviews.length) {
@@ -255,7 +267,7 @@ export function auditResume(resume: ParsedResume, rawText: string, targetRole: s
   const limit = resume.years >= 10 ? 3 : resume.years >= 3 ? 2 : 1;
   if (layout.pages > limit)
     flag("length", layout.pages - limit > 1 ? 6 : 3, "medium", `${layout.pages} pages for ${resume.years < 1 ? "under a year" : `${resume.years} years`} of experience`, `Cut to ${plural(limit, "page")}. Remove the oldest or least relevant lines first.`);
-  if (resume.words < 180) flag("length", 4, "high", `Only ${resume.words} words`, "There isn't enough here for a search to match. Add projects, coursework or volunteering with two to four lines each.");
+  if (resume.words < 180) flag("length", 4, "high", `Add detail, it’s only ${resume.words} words`, "There isn't enough here for a search to match. Add projects, coursework or volunteering with two to four lines each.");
   summary.length = `${plural(layout.pages, "page")}, ${resume.words} words`;
   if (points.length === MAX.length) passed.push("The length suits your experience.");
 

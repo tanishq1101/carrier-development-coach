@@ -6,12 +6,14 @@ import { RemoveButton } from "@/components/ui/remove-button";
 import { ActButton } from "@/components/ui/act-button";
 import { BandIcon, History, Meter, ScoreDial } from "@/components/ui/charts";
 import { CopyButton } from "@/components/ui/copy-button";
-import { ButtonLink, Chip, PageHead, Panel } from "@/components/ui/primitives";
+import { ButtonLink, Chip, Panel } from "@/components/ui/primitives";
 import { SourceNote } from "@/components/ui/source-note";
+import { StageHead } from "@/components/ui/stage-head";
 import { ago, day, plural } from "@/lib/format";
 import { aiEnabled } from "@/server/ai";
 import { requireUser } from "@/server/auth/session";
 import type { AtsIssue } from "@/server/engines/ats";
+import { resumeSteps } from "@/server/engines/steps";
 import { latestResume, resumeVersions } from "@/server/services/resume";
 
 export const metadata: Metadata = { title: "Resume" };
@@ -33,7 +35,9 @@ export default async function ResumePage() {
   if (!row)
     return (
       <>
-        <PageHead art="resume" title="Resume">Ten checks, a score out of 100, and the exact line behind every point you lose.</PageHead>
+        <StageHead art="resume" title="Resume" steps={resumeSteps(null)}>
+          Ten checks, a score out of 100, and the exact line behind every point you lose.
+        </StageHead>
         <AddResume first />
       </>
     );
@@ -47,9 +51,10 @@ export default async function ResumePage() {
 
   return (
     <>
-      <PageHead
+      <StageHead
         art="resume"
         title="Resume"
+        steps={resumeSteps(ats)}
         action={
           <ButtonLink href="/dashboard/skills" tone="plain">
             Next: compare skills
@@ -57,7 +62,7 @@ export default async function ResumePage() {
         }
       >
         Version {row.version}, {row.fileName}, added {ago(row.createdAt)}.{ats.role ? ` Keywords checked for ${ats.role}.` : " Set a target role in Settings to check keywords."}
-      </PageHead>
+      </StageHead>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.75fr_1fr]">
         <div className="grid gap-6">
@@ -100,7 +105,7 @@ export default async function ResumePage() {
             </div>
           </Panel>
 
-          <Panel title={ats.issues.length ? plural(ats.issues.length, "thing to fix", "things to fix") : "Nothing to fix"} note={ats.issues.length ? "Each one is already a task in your plan. It closes when a new version fixes it." : "Every check passed."}>
+          <Panel id="fixes" title={ats.issues.length ? plural(ats.issues.length, "thing to fix", "things to fix") : "Nothing to fix"} note={ats.issues.length ? "Each one is already a task in your plan. It closes when a new version fixes it." : "Every check passed."}>
             <ul className="divide-y divide-line">
               {ats.issues.map((issue) => {
                 const s = SEVERITY[issue.severity];
@@ -121,7 +126,7 @@ export default async function ResumePage() {
           </Panel>
 
           {weak.length > 0 && (
-            <Panel title={plural(weak.length, "line to rewrite", "lines to rewrite")} note="Square brackets mark facts only you know. Fill them in with something true.">
+            <Panel id="lines" title={plural(weak.length, "line to rewrite", "lines to rewrite")} note="Square brackets mark facts only you know. Fill them in with something true.">
               <ul className="divide-y divide-line">
                 {weak.map((b) => (
                   <li key={b.text} className="py-4 first:pt-0 last:pb-0">

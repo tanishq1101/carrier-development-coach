@@ -1,10 +1,12 @@
-import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { env } from "../env";
 import { getDb, schema } from "../db";
 import { readJob, type JobNeeds } from "../engines/jd-match";
 import type { Market } from "../engines/skills-gap";
-import { findRole, type Role } from "../engines/taxonomy";
-import { htmlToText, words } from "../engines/text";
+import { inCountry, titleFit } from "../engines/job-rank";
+import { findRole } from "../engines/taxonomy";
+import { htmlToText } from "../engines/text";
+import { boardsFor, searchBoards } from "./boards";
 
 /**
  * Live job listings from public feeds, cached in the database so one refresh serves everyone.
@@ -19,7 +21,8 @@ const RETRY_MS = 15 * 60_000;
 const KEEP_MS = 21 * 86400_000;
 const MAX_DESCRIPTION = 12_000;
 
-export const SOURCES: Record<string, { label: string; home: string }> = {
+export const SOURCES: Record<string, { label: string; home: string | null }> = {
+  employer: { label: "Employers' own sites", home: null },
   himalayas: { label: "Himalayas", home: "https://himalayas.app" },
   remotive: { label: "Remotive", home: "https://remotive.com" },
   jobicy: { label: "Jobicy", home: "https://jobicy.com" },
@@ -63,11 +66,11 @@ function places(all: string[], asked: string | null) {
 type Raw = Record<string, unknown>;
 type Feed = { source: string; key: string; load: () => Promise<Fetched[]> };
 
-function himalayas(query: string, country: string | null, page = 1): Feed {
-  const params = new URLSearchParams({ q: query, page: String(page), ...(country && { country }) });
+function himalayas(query: string, country: string | null, page = 1, seniority: "Entry-level" | null = null): Feed {
+  const params = new URLSearchParams({ q: query, page: String(page), ...(country && { country }), ...(seniority && { seniority }) });
   return {
     source: "himalayas",
-    key: `himalayas:${query.toLowerCase()}:${country?.toLowerCase() ?? "any"}:${page}`,
+    key: `himalayas:${query.toLowerCase()}:${country?.toLowerCase() ?? "any"}:${page}${seniority ? ":entry" : ""}`,
     load: async () =>
       arr(((await getJson(`https://himalayas.app/jobs/api/search?${params}`)) as Raw).jobs).map((v) => {
         const j = v as Raw;
@@ -105,7 +108,7 @@ const jobicy: Feed = {
   source: "jobicy",
   key: "jobicy",
   load: async () =>
-    arr(((await getJson("https://jobicy.com/api/v2/remote-jobs?count=50")) as Raw).jobs).map((v) => {
+    arr(((await getJson("https://jobicy.com/api/v2/remote-jobs?count=100")) as Raw).jobs).map((v) => {
       const j = v as Raw;
       return {
         id: `jobicy:${str(j.id)}`, source: "jobicy", title: htmlToText(str(j.jobTitle)), company: htmlToText(str(j.companyName)),
@@ -129,6 +132,15 @@ const arbeitnow: Feed = {
       };
     }),
 };
+
+function employers(query: string, country: string | null): Feed | null {
+  if (!country || !boardsFor(country).length) return null;
+  return {
+    source: "employer",
+    key: `employer:${country.trim().toLowerCase()}:${query.toLowerCase()}`,
+    load: async () => (await searchBoards(query, country)).map((j) => ({ ...j, id: `employer:${j.id}`, source: "employer" })),
+  };
+}
 
 const ADZUNA: Record<string, string> = {
   india: "in", "united kingdom": "gb", "united states": "us", australia: "au", canada: "ca", germany: "de", france: "fr", netherlands: "nl", singapore: "sg", "south africa": "za", "new zealand": "nz", spain: "es", italy: "it", poland: "pl", brazil: "br", mexico: "mx", austria: "at", belgium: "be", switzerland: "ch",
@@ -169,8 +181,18 @@ async function read(feed: Feed): Promise<{ source: string; listings: Listing[]; 
     });
     for (let i = 0; i < rows.length; i += 50) {
       const batch = rows.slice(i, i + 50);
-      await db.insert(listing).values(batch).onConflictDoNothing();
-      await db.update(listing).set({ fetchedAt: now }).where(inArray(listing.id, batch.map((b) => b.id)));
+      // Ads get edited, and what they ask for is read better over time, so the newest reading replaces the last.
+      await db
+        .insert(listing)
+        .values(batch)
+        .onConflictDoUpdate({
+          target: listing.id,
+          set: {
+            fetchedAt: now,
+            title: sql`excluded.title`, description: sql`excluded.description`, needs: sql`excluded.needs`,
+            location: sql`excluded.location`, url: sql`excluded.url`, salary: sql`excluded.salary`,
+          },
+        });
     }
     const ids = rows.map((r) => r.id);
     const next = { refreshedAt: now, ok: true, count: ids.length, listingIds: ids };
@@ -189,33 +211,38 @@ async function read(feed: Feed): Promise<{ source: string; listings: Listing[]; 
 const GERMAN = new Set(["germany", "austria", "switzerland"]);
 const ANYWHERE = /\b(anywhere|worldwide|global|international)\b/i;
 
-function relevant(l: Listing, query: string, role: Role | undefined) {
-  if (role && findRole(l.title) === role) return true;
-  const title = new Set(words(l.title));
-  const terms = words(query).filter((w) => w.length > 2 && !/^(developer|engineer|manager|specialist|analyst|executive)$/.test(w));
-  return terms.length > 0 && terms.every((w) => title.has(w));
-}
+const MAX_AGE_MS = 90 * 86400_000;
 
-export async function searchListings(input: { query: string; country: string | null; remoteOnly: boolean }) {
-  const query = input.query.trim().slice(0, 80);
-  const role = findRole(query);
+export type FoundListing = Listing & { titleFit: number };
+
+export async function searchListings(input: { query: string; country: string | null; remoteOnly: boolean; entry?: boolean }) {
+  const query = input.query.trim().replace(/\s+/g, " ").slice(0, 80);
   const feeds = [
     himalayas(query, input.country),
-    ...(input.country ? [himalayas(query, input.country, 2)] : [himalayas(query, null, 2)]),
+    himalayas(query, input.country, 2),
+    ...(input.entry ? [himalayas(query, input.country, 1, "Entry-level")] : []),
     remotive,
     jobicy,
     ...(input.country && GERMAN.has(input.country.toLowerCase()) ? [arbeitnow] : []),
+    input.remoteOnly ? null : employers(query, input.country),
     adzuna(query, input.country),
   ].filter((f): f is Feed => f !== null);
   const results = await Promise.all(feeds.map(read));
-  const byQuery = new Set(["himalayas", "adzuna"]);
+  /** These were asked for one country, so their word on where a job can be done is taken. */
+  const local = new Set(["himalayas", "adzuna", "employer"]);
+  const oldest = Date.now() - MAX_AGE_MS;
   const seen = new Set<string>();
-  const listings = results
-    .flatMap((r) => (byQuery.has(r.source) ? r.listings : r.listings.filter((l) => relevant(l, query, role))))
+  const listings: FoundListing[] = results
+    .flatMap((r) => r.listings)
+    // A feed's own search is loose: "Data Analyst" brings back sales jobs that mention data.
+    .map((l) => ({ ...l, titleFit: titleFit(l.title, query) }))
+    .filter((l) => l.titleFit > 0 && (!l.postedAt || l.postedAt.getTime() > oldest))
+    .sort((a, b) => b.titleFit - a.titleFit || (b.postedAt?.getTime() ?? 0) - (a.postedAt?.getTime() ?? 0))
     .filter((l) => {
       if (input.remoteOnly && !l.remote) return false;
-      if (input.country && !byQuery.has(l.source) && !ANYWHERE.test(l.location) && !l.location.toLowerCase().includes(input.country.toLowerCase())) return false;
-      const key = `${l.title}|${l.company}`.toLowerCase();
+      if (input.country && !local.has(l.source) && !ANYWHERE.test(l.location) && !inCountry(l.location, input.country)) return false;
+      // The same job is often posted once per city.
+      const key = `${l.title}|${l.company}`.toLowerCase().replace(/[^a-z0-9|]+/g, "");
       return seen.has(key) ? false : Boolean(seen.add(key));
     });
   const sources = new Map<string, { source: string; ok: boolean; count: number }>();

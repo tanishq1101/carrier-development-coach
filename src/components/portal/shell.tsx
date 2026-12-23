@@ -2,7 +2,7 @@
 
 import { useClerk } from "@clerk/nextjs";
 import clsx from "clsx";
-import { BriefcaseBusiness, Check, LayoutDashboard, LogOut, Menu, MessageSquareText, Search, Settings, X } from "lucide-react";
+import { BriefcaseBusiness, Check, HandCoins, LayoutDashboard, LogOut, Menu, MessageSquareText, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -15,7 +15,7 @@ import { TABS, tabFor, type Tab } from "@/lib/tabs";
 import { STAGES, type StageStatus } from "@/server/engines/cycle";
 import { CommandMenu } from "./command-menu";
 
-const ICONS: Partial<Record<Tab["id"], typeof Settings>> = { overview: LayoutDashboard, coach: MessageSquareText, portfolio: BriefcaseBusiness, settings: Settings };
+const ICONS: Partial<Record<Tab["id"], typeof Settings>> = { overview: LayoutDashboard, coach: MessageSquareText, funding: HandCoins, portfolio: BriefcaseBusiness, settings: Settings };
 
 type Props = { user: { name: string; contact: string | null }; cycle: { number: number; stages: StageStatus[] }; children: ReactNode };
 

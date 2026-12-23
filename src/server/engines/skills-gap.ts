@@ -1,5 +1,5 @@
 import type { ParsedResume } from "./resume-parser";
-import { findRole, findSkill, ROLES, type Role, type SkillCategory } from "./taxonomy";
+import { findRole, findSkill, impliedSkills, ROLES, type Role, type SkillCategory } from "./taxonomy";
 
 /** Compares a person with a role, skill by skill, and says what to learn next and why. */
 
@@ -13,6 +13,8 @@ export type SkillRow = {
   state: SkillState;
   /** The line that proves it, when there is one. */
   proof: string | null;
+  /** The named skill that shows this one, when this one is never written: PostgreSQL shows SQL. */
+  via: string | null;
   /** Share of current listings for this role that name the skill, 0-100. Null when too few were read. */
   demand: number | null;
   /** Average interview score on this skill, when it has come up. */
@@ -73,6 +75,9 @@ const PROJECT: Partial<Record<SkillCategory, (s: string) => string>> = {
   Finance: (s) => `Analyse one listed company's latest annual report, focusing on ${s}, in a spreadsheet you can share.`,
   Operations: (s) => `Map one real process, apply ${s}, and measure time or cost before and after.`,
   People: (s) => `Volunteer to run ${s} for a club or community group, and record what changed.`,
+  Health: (s) => `Ask to shadow or assist on ${s} for a shift, keep to your scope, and write down what you did and what you'd do next time.`,
+  Engineering: (s) => `Work one small design or site problem through with ${s}: drawing, calculation, and a one-page note on your choices.`,
+  Office: (s) => `Offer to run ${s} for a club, clinic or family business for two weeks, and record the time it saved.`,
   "Soft skills": (s) => `Pick one situation from the last year that shows ${s}. Write it as situation, action, result.`,
 };
 
@@ -110,9 +115,12 @@ export function analyseSkills(input: {
   const own = new Map((input.resume?.skills ?? []).map((s) => [s.name, s]));
   const confirmed = new Set(input.confirmed);
   const interview = input.interview ?? {};
+  // A skill shown in use is the better witness, so those go first.
+  const implied = impliedSkills([...own.values()].sort((a, b) => Number(Boolean(b.proof.length)) - Number(Boolean(a.proof.length))).map((s) => s.name));
+  const proofOf = (name: string) => own.get(name)?.proof[0] ?? own.get(implied.get(name) ?? "")?.proof[0] ?? null;
   const state = (name: string): SkillState => {
-    if (own.get(name)?.proof.length || (interview[name] ?? 0) >= 70) return "proven";
-    return own.has(name) || confirmed.has(name) ? "listed" : "missing";
+    if (proofOf(name) || (interview[name] ?? 0) >= 70) return "proven";
+    return own.has(name) || confirmed.has(name) || implied.has(name) ? "listed" : "missing";
   };
   const market = input.market && input.market.listings >= 8 ? input.market : null;
 
@@ -122,7 +130,8 @@ export function analyseSkills(input: {
       category: findSkill(name)!.category,
       tier,
       state: state(name),
-      proof: own.get(name)?.proof[0] ?? null,
+      proof: proofOf(name),
+      via: own.has(name) ? null : (implied.get(name) ?? null),
       demand: market ? Math.round(100 * (market.share[name] ?? 0)) : null,
       interview: interview[name] ?? null,
     })),

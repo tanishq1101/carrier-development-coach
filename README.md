@@ -45,15 +45,22 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 
 | Tab | What it does |
 | --- | --- |
-| Overview | Where you are in the cycle, a readiness score and the next step |
+| Overview | A 3D staircase of the cycle with you on it, a readiness score and the next step |
 | Resume | ATS score from ten checks, the line behind each lost point, rewrites, version history |
 | Skills | Compares you with a role: proven, only claimed or missing, with demand from live ads |
 | Plan | Fixes and learning in order, fitted to your hours a week |
-| Jobs | Live listings ranked by fit, a tracker, a cover letter, and jobs you paste in |
+| Jobs | Live listings from employers' own sites and public feeds, ranked by fit and level, a tracker, a cover letter, and jobs you paste in |
 | Interview | Practice or secure mode, spoken or typed, with a report |
+| Funding | Official paid placements, free training, grants and loans in seven countries, each linked to its source |
 | Coach | Answers from your own results. Also opens beside every other tab |
 | Portfolio | A public page built from your resume |
 | Settings | Target role, sign-in details, leaving a review, data download, account deletion |
+
+Each of the five stages opens with its own steps, worked out from your saved results. The lit one is what to do next.
+
+## Keep the funding list true
+
+The schemes are written by hand in `src/server/engines/support.ts`, from official pages, and the page shows the date they were read. Rules and amounts change, so read them again every few months, fix what moved, and only then change `CHECKED`. Don't add one you haven't read at its source.
 
 ## Approve a review
 

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { closeCycle } from "@/app/dashboard/actions";
+import { ClimbHero } from "@/components/overview/climb-hero";
 import { Readiness } from "@/components/overview/readiness";
 import { ProfileForm } from "@/components/profile-form";
-import { StageGlyph } from "@/components/stair-glyph";
 import { ActButton } from "@/components/ui/act-button";
 import { History } from "@/components/ui/charts";
 import { ButtonLink, PageHead, Panel } from "@/components/ui/primitives";
 import { ago, day } from "@/lib/format";
+import { TABS } from "@/lib/tabs";
 import { requireUser } from "@/server/auth/session";
 import { STAGES } from "@/server/engines/cycle";
 import { recentActivity } from "@/server/services/activity";
@@ -39,16 +40,16 @@ export default async function Overview() {
 
   return (
     <>
-      <PageHead
-        art={view.current ?? "overview"}
-        title={`Cycle ${cycle.number}: ${profile.targetRole}`}
-        below={
-          <div className="relative grid gap-5 border-t border-on-dado/20 bg-banner/75 p-6 backdrop-blur-md sm:grid-cols-[auto_1fr_auto] sm:items-center sm:px-8">
-            <StageGlyph index={view.current ? STAGES.indexOf(view.current) : 5} done className="size-14 max-sm:hidden" />
-            <div>
-              <h2 className="text-[1.375rem]">{view.next.title}</h2>
-              <p className="mt-1 max-w-[62ch] text-sm text-on-dado/90">{view.next.detail}</p>
-            </div>
+      <ClimbHero stages={view.stages}>
+        <h1 className="text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)]">{profile.targetRole}</h1>
+        <p className="mt-2 text-on-dado/85">
+          Cycle {cycle.number}, started {day(cycle.startedAt)}.{last && ` The last one closed at ${last.readiness}.`}
+        </p>
+        <div className="mt-8 lg:mt-auto">
+          <p className="text-sm text-on-dado-soft">{view.complete ? "All five stages done" : `Stage ${STAGES.indexOf(view.current!) + 1} of 5, ${TABS.find((t) => t.stage === view.current)!.label.toLowerCase()}`}</p>
+          <h2 className="mt-1.5 text-[clamp(1.375rem,1.2rem+0.7vw,1.75rem)]">{view.next.title}</h2>
+          <p className="mt-2 max-w-[46ch] text-sm text-on-dado/90">{view.next.detail}</p>
+          <div className="mt-5">
             {view.complete ? (
               <ActButton tone="brass" size="lg" action={closeCycle} busy="Closing cycle" done={`Cycle ${cycle.number} closed. You're one floor up.`}>
                 {view.next.action}
@@ -59,10 +60,8 @@ export default async function Overview() {
               </ButtonLink>
             )}
           </div>
-        }
-      >
-        Started {day(cycle.startedAt)}.{last && ` Last cycle closed at ${last.readiness}.`}
-      </PageHead>
+        </div>
+      </ClimbHero>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]">
         <Panel title="Readiness">

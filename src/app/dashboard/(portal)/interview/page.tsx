@@ -4,10 +4,12 @@ import Link from "next/link";
 import { deleteInterview } from "./actions";
 import { SetupForm } from "@/components/interview/setup-form";
 import { History } from "@/components/ui/charts";
-import { ButtonLink, PageHead, Panel } from "@/components/ui/primitives";
+import { ButtonLink, Panel } from "@/components/ui/primitives";
 import { RemoveButton } from "@/components/ui/remove-button";
+import { StageHead } from "@/components/ui/stage-head";
 import { day, plural } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
+import { interviewSteps } from "@/server/engines/steps";
 import { listInterviews } from "@/server/services/interview";
 import { listJobs } from "@/server/services/jobs";
 import { getProfile } from "@/server/services/profile";
@@ -20,9 +22,12 @@ export default async function InterviewPage({ searchParams }: PageProps<"/dashbo
   const [profile, jobs, all] = await Promise.all([getProfile(user.id), listJobs(user.id), listInterviews(user.id)]);
   const active = all.find((i) => i.status === "active");
   const done = all.filter((i) => i.status === "completed");
+  const steps = interviewSteps({ finished: done.length, best: done.length ? Math.max(...done.map((i) => i.score ?? 0)) : null, secure: done.filter((i) => i.secure).length });
   return (
     <>
-      <PageHead art="interview" title="Interview">Spoken or typed answers against a clock, marked on whether you covered the point, how specific you were, your reasoning and your structure.</PageHead>
+      <StageHead art="interview" title="Interview" steps={steps}>
+        Answer out loud or by typing, against a clock. You&rsquo;re marked on covering the point, being specific, your reasoning and your structure.
+      </StageHead>
       {active && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn-wash px-5 py-4">
           <p className="text-sm">
@@ -34,7 +39,7 @@ export default async function InterviewPage({ searchParams }: PageProps<"/dashbo
         </div>
       )}
       <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="Set up">
+        <Panel id="setup" title="Set up">
           <SetupForm role={profile.targetRole} jobs={jobs.filter((j) => j.status !== "closed").map(({ id, title, company }) => ({ id, title, company }))} jobId={typeof job === "string" ? job : null} />
         </Panel>
         <div className="grid gap-6">

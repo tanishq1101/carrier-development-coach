@@ -81,6 +81,10 @@ const RULES: Rule[] = [
     },
   },
   {
+    when: /\b(fund(?:ed|ing)?|subsid(?:y|ies)|stipend|grants?|scholarships?|government scheme|free (?:course|training)|paid for|afford|education loan)\b/i,
+    say: () => "The Funding tab lists official schemes for your country: paid placements, free training, grants and loans. Each one says what you get, who can have it and where to apply.\n\nPick the line that describes you, then check the rules on the official page before you count on the money. If someone offers to get you in for a fee, stop and use the official link.",
+  },
+  {
     when: /\b(learn|study|course|skill gap|gaps?|missing skills?)\b/i,
     say: (c, q) => {
       const named = q.split(/[^A-Za-z0-9+#./ ]+/).flatMap((p) => p.split(" ")).map(findSkill).find(Boolean);

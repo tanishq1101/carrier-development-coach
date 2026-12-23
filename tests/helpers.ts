@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { vi } from "vitest";
 import { schema, setDbForTests, type Db } from "@/server/db";
+import { forgetBoards } from "@/server/services/boards";
 
 let shared: Promise<Db> | undefined;
 
@@ -28,12 +29,13 @@ export async function addUser(db: Db, name: string) {
 
 const job = (n: number, title: string, description: string) => ({
   guid: `https://example.com/jobs/${n}`, title, companyName: `Company ${n}`, applicationLink: `https://example.com/apply/${n}`,
-  locationRestrictions: ["India"], description, minSalary: 1000, maxSalary: 2000, currency: "USD", salaryPeriod: "monthly", pubDate: 1_780_000_000,
+  locationRestrictions: ["India"], description, minSalary: 1000, maxSalary: 2000, currency: "USD", salaryPeriod: "monthly", pubDate: Math.floor(Date.now() / 1000) - 3 * 86400,
 });
 
 /** Stands in for the job feeds. Pass "down" to make every feed fail. */
 export function fakeFeeds(mode: "up" | "down" = "up") {
   const calls: string[] = [];
+  forgetBoards();
   vi.stubGlobal("fetch", async (input: string | URL) => {
     const url = String(input);
     calls.push(url);
@@ -49,6 +51,17 @@ export function fakeFeeds(mode: "up" | "down" = "up") {
         : Array.from({ length: 9 }, (_, i) => job(100 + Number(page) * 10 + i, "Frontend Engineer", "<p>Requirements</p><li>React, CSS, TypeScript</li>"));
       return Response.json({ jobs });
     }
+    if (url.endsWith("/boards/groww/jobs"))
+      return Response.json({
+        jobs: [
+          { id: 1, title: "Frontend Developer", location: { name: "Bengaluru-VTP" }, absolute_url: "https://example.com/groww/1", first_published: new Date().toISOString() },
+          { id: 2, title: "Frontend Developer", location: { name: "Berlin, Germany" }, absolute_url: "https://example.com/groww/2" },
+          { id: 3, title: "Senior Frontend Developer", location: { name: "Pune" }, absolute_url: "https://example.com/groww/3" },
+          { id: 4, title: "Chartered Accountant", location: { name: "Mumbai" }, absolute_url: "https://example.com/groww/4" },
+        ],
+      });
+    if (/\/boards\/groww\/jobs\/\d$/.test(url))
+      return Response.json({ content: "&lt;p&gt;You will build the investing app that millions of people open every day.&lt;/p&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;React and CSS&lt;/li&gt;&lt;/ul&gt;" });
     return Response.json({ jobs: [], data: [] });
   });
   return calls;

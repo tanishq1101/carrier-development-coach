@@ -328,6 +328,7 @@ const ASK: Record<string, string> = {
   marketing: "Which channel would you stop paying for tomorrow if you could, and what's keeping it alive?",
   finance: "Which number do you trust least in the monthly report, and why?",
   operations: "Where does work wait longest in your process today?",
+  health: "How many patients does one nurse carry on a night shift here, and what happens when someone calls in sick?",
   people: "What would people who left in the last year say was the reason?",
 };
 

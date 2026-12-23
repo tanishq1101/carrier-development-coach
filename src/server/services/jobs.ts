@@ -4,7 +4,8 @@ import { generateJson, untrusted } from "../ai";
 import { getDb, schema } from "../db";
 import type { JobStatus } from "../db/schema";
 import { findBias } from "../engines/bias";
-import { matchJob, readJob } from "../engines/jd-match";
+import { jobLevel, matchJob, readJob, type Level } from "../engines/jd-match";
+import { isGig, levelGap, rank } from "../engines/job-rank";
 import { roleTitle } from "../engines/text";
 import { record } from "./activity";
 import { activeCycle } from "./cycle";
@@ -32,32 +33,60 @@ export type ScoredListing = {
   description: string;
   score: number | null;
   verdict: string | null;
+  level: Level | null;
+  /** Task work for training AI models, not a post at the company. */
+  gig: boolean;
+  /** The job asked for, rather than a neighbouring one. */
+  exact: boolean;
+  /** Named skills the person has, out of those the ad names. */
+  skills: { have: number; of: number };
+  experience: string | null;
   matched: string[];
   missing: string[];
   saved: boolean;
 };
 
-export async function findJobs(userId: string, input: { query?: string; country?: string | null; remoteOnly?: boolean }) {
+export type JobSearch = {
+  query?: string;
+  country?: string | null;
+  remoteOnly?: boolean;
+  /** "mine" leaves out jobs two or more levels away from the person's own. */
+  level?: "mine" | "any";
+  sort?: "fit" | "newest";
+};
+
+export async function findJobs(userId: string, input: JobSearch) {
   await limit("jobs", userId);
   const [profile, resume, confirmed, saved] = await Promise.all([getProfile(userId), latestResume(userId), confirmedSkills(userId), listJobs(userId)]);
   const query = input.query?.trim() || profile.targetRole || "";
-  if (!query) return { query, country: profile.country, listings: [], sources: [], readAt: null };
+  if (!query) return { query, country: profile.country, listings: [], hidden: 0, sources: [], readAt: null };
   const country = input.country === undefined ? profile.country : input.country;
-  const found = await searchListings({ query, country, remoteOnly: input.remoteOnly ?? profile.remoteOnly });
+  const found = await searchListings({ query, country, remoteOnly: input.remoteOnly ?? profile.remoteOnly, entry: profile.level === "entry" });
   const savedKeys = new Set(saved.map((j) => j.listingKey));
-  const listings: ScoredListing[] = found.listings.map((l) => {
+  const now = Date.now();
+  const all = found.listings.map((l) => {
     const m = resume ? matchJob(resume.parsed, l.needs, confirmed) : null;
-    return {
+    const level = l.needs.level ?? jobLevel(l.title, l.needs.years);
+    const hard = l.needs.requirements.filter((r) => !r.soft).map((r) => r.skill);
+    const own = new Set(m?.matched.map((x) => x.skill));
+    const gig = isGig(l.title, l.description);
+    const gap = levelGap(level, profile.level);
+    const row: ScoredListing = {
       id: l.id, source: l.source, title: l.title, company: l.company, location: l.location, remote: l.remote, url: l.url, salary: l.salary,
       postedAt: l.postedAt, description: l.description.slice(0, 2400),
       score: m?.score ?? null, verdict: m?.verdict ?? null,
-      matched: m?.matched.map((x) => x.skill).slice(0, 8) ?? [],
-      missing: m?.missing.filter((x) => x.must).map((x) => x.skill).slice(0, 6) ?? [],
+      level, gig, exact: l.titleFit >= 0.8,
+      skills: { have: hard.filter((s) => own.has(s)).length, of: hard.length },
+      experience: m && (l.needs.years || level) ? m.dimensions.find((d) => d.id === "experience")!.note : null,
+      matched: m?.matched.filter((x) => hard.includes(x.skill)).map((x) => x.skill).slice(0, 8) ?? [],
+      missing: m?.missing.filter((x) => x.must && hard.includes(x.skill)).map((x) => x.skill).slice(0, 6) ?? [],
       saved: savedKeys.has(l.id),
     };
+    return { row, far: gap !== null && Math.abs(gap) >= 2, order: rank({ title: l.titleFit, score: row.score, gap, gig, postedAt: l.postedAt }, now) };
   });
-  listings.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.postedAt?.getTime() ?? 0) - (a.postedAt?.getTime() ?? 0));
-  return { query, country, listings: listings.slice(0, 60), sources: found.sources, readAt: found.readAt };
+  const near = input.level === "any" ? all : all.filter((x) => !x.far);
+  near.sort((a, b) => (input.sort === "newest" ? (b.row.postedAt?.getTime() ?? 0) - (a.row.postedAt?.getTime() ?? 0) : Number(b.row.exact) - Number(a.row.exact)) || b.order - a.order);
+  return { query, country, listings: near.slice(0, 60).map((x) => x.row), hidden: all.length - near.length, sources: found.sources, readAt: found.readAt };
 }
 
 export async function listJobs(userId: string) {

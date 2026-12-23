@@ -272,6 +272,28 @@ describe("shared behaviour", () => {
     expect(r.listings).toEqual([]);
     expect(r.sources.every((s) => !s.ok)).toBe(true);
   });
+  it("finds office jobs on employers' own boards, in the right country and at the right level", async () => {
+    await add(meera.id);
+    await db.insert(schema.profile).values({ userId: meera.id, targetRole: "Frontend Developer", level: "entry", country: "India" }).onConflictDoUpdate({ target: schema.profile.userId, set: { level: "entry", country: "India" } });
+    const r = await jobs.findJobs(meera.id, { query: "Frontend Developer" });
+    const own = r.listings.filter((l) => l.source === "employer");
+    expect(own.map((l) => [l.title, l.company, l.location])).toEqual([["Frontend Developer", "Groww", "Bengaluru-VTP"]]);
+    expect(own[0]).toMatchObject({ remote: false, exact: true, skills: { have: 2, of: 2 } });
+    expect(own[0].description).not.toMatch(/[<&]/);
+    // The senior one is counted, and shown when asked for.
+    expect(r.hidden).toBe(1);
+    const any = await jobs.findJobs(meera.id, { query: "Frontend Developer", level: "any" });
+    expect(any.listings.some((l) => l.title === "Senior Frontend Developer")).toBe(true);
+    const remote = await jobs.findJobs(meera.id, { query: "Frontend Developer", remoteOnly: true });
+    expect(remote.listings.every((l) => l.remote)).toBe(true);
+  });
+  it("reads a stored resume again when the parser has improved", async () => {
+    const row = await add(meera.id);
+    await db.update(schema.resume).set({ parsed: { ...row.parsed, parser: undefined, experience: [] }, atsScore: 3 }).where(eq(schema.resume.id, row.id));
+    const read = (await resumes.latestResume(meera.id))!;
+    expect(read.parsed.experience).toHaveLength(2);
+    expect(read.atsScore).toBe(row.atsScore);
+  });
   it("reads each feed once and then uses the cache", async () => {
     const calls = fakeFeeds();
     await jobs.findJobs(meera.id, { query: "Frontend Developer" });

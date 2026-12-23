@@ -19,6 +19,9 @@ export type SkillCategory =
   | "Finance"
   | "Operations"
   | "People"
+  | "Health"
+  | "Engineering"
+  | "Office"
   | "Soft skills";
 
 export type Skill = {
@@ -86,7 +89,7 @@ const RAW: Record<SkillCategory, string[]> = {
     ".NET|dotnet,asp.net,.net core|40|https://learn.microsoft.com/en-us/dotnet/",
     "Laravel||30|https://laravel.com/docs",
     "Ruby on Rails|rails|40|https://guides.rubyonrails.org/",
-    "REST APIs|rest api,restful,rest apis,REST|10",
+    "REST APIs|rest api,rest apis,restful api,restful apis,restful services,restful web services,RESTful,REST|10",
     "GraphQL|graph ql|15|https://graphql.org/learn/",
     "gRPC|protobuf,protocol buffers|15|https://grpc.io/docs/",
     "Microservices|micro services,microservice|30",
@@ -254,6 +257,36 @@ const RAW: Record<SkillCategory, string[]> = {
     "Labour Law|labor law,employment law,hr compliance|25",
     "Teaching|classroom management,lesson planning,tutoring|30",
   ],
+  Health: [
+    "Patient Care|bedside care,patient assessment,nursing care|40",
+    "Medication Administration|drug administration,medication safety,iv therapy|20",
+    "Vital Signs Monitoring|vital signs,patient monitoring|8",
+    "Wound Care|wound dressing,wound management|12",
+    "Infection Control|infection prevention,aseptic technique|8|https://openwho.org/",
+    "Life Support|BLS,ACLS,CPR,basic life support,advanced life support|8",
+    "Clinical Documentation|EHR,EMR,electronic health records,electronic medical records,patient records,clinical records|10",
+  ],
+  Engineering: [
+    "Structural Analysis|structural design,staad pro,staad,etabs,reinforced concrete|50",
+    "Site Supervision|site management,construction supervision,site execution|20",
+    "Quantity Surveying|quantity estimation,bill of quantities,BOQ,estimation and costing|25",
+    "Land Surveying|total station,levelling|20",
+    "Circuit Design|pcb design,altium,kicad,circuit analysis|40",
+    "PLC Programming|PLC,SCADA,industrial automation|35",
+    "Electrical Systems|power systems,electrical wiring,switchgear,transformers and motors|40",
+    "Embedded Systems|microcontrollers,microcontroller,arduino,raspberry pi,firmware|45",
+    "MATLAB|simulink|25|https://matlabacademy.mathworks.com/",
+  ],
+  Office: [
+    "Microsoft Office|ms office,microsoft 365,ms word,microsoft word,powerpoint,google workspace|10|https://support.microsoft.com/en-us/training",
+    "Data Entry|typing speed,computer operator|5",
+    "Calendar Management|diary management,meeting scheduling,travel arrangements|5",
+    "Office Administration|front desk,record keeping,filing systems,office management|10",
+    "IT Support|help desk,helpdesk,technical support,desktop support|20",
+    "Windows Server|active directory,group policy|25|https://learn.microsoft.com/en-us/windows-server/",
+    "Virtualization|virtualisation,vmware,hyper-v|20",
+    "Backup and Recovery|disaster recovery,backup and restore|12",
+  ],
   "Soft skills": [
     "Communication|written communication,verbal communication,presentation skills,public speaking|15",
     "Leadership|team leadership,led a team,people management|20",
@@ -331,7 +364,7 @@ const MATCHERS = SKILLS.map((skill) => {
     // "Go", "R", "C", "React": exact case, sitting between list separators or parentheses.
     listed: skill.ambiguous
       ? new RegExp(
-          `(?:^|[,;/|(:•·\\n]|\\band\\b|\\bin\\b|\\busing\\b|\\bwith\\b)\\s*${escape(skill.name)}\\s*(?=$|[,;/|).:•·\\n]|\\band\\b|\\bdevelop|\\bengineer|\\bcomponent|\\bapp|\\bhooks?\\b${version})`,
+          `(?:^|[,;/|(:•·\\n]|\\band\\b|\\bin\\b|\\busing\\b|\\bwith\\b)\\s*${escape(skill.name)}\\s*(?=$|[,;/|).:•·\\n]|\\band\\b|\\bfor\\b|\\bservers?\\b|\\bAPIs?\\b|\\bdevelop|\\bengineer|\\bcomponent|\\bapp|\\bhooks?\\b${version})`,
           "gm",
         )
       : null,
@@ -358,11 +391,35 @@ export function extractSkills(text: string): SkillHit[] {
   return hits.sort((a, b) => a.index - b.index);
 }
 
+/**
+ * Some skills can't be used without another. Someone who runs PostgreSQL writes SQL, whether or not the
+ * word is on the page. Only certain links belong here: Excel doesn't imply accounting.
+ */
+const IMPLIES: Record<string, string> = {
+  PostgreSQL: "SQL", MySQL: "SQL", BigQuery: "SQL", Snowflake: "SQL", dbt: "SQL",
+  TypeScript: "JavaScript", React: "JavaScript", "Next.js": "React,JavaScript", Vue: "JavaScript", Angular: "TypeScript,JavaScript",
+  Svelte: "JavaScript", Redux: "React,JavaScript", "Node.js": "JavaScript", Express: "Node.js,JavaScript", NestJS: "Node.js,TypeScript,JavaScript",
+  "React Native": "React,JavaScript", Django: "Python", Flask: "Python", FastAPI: "Python,REST APIs", Pandas: "Python,Data Cleaning", NumPy: "Python",
+  "Scikit-learn": "Machine Learning,Python", PyTorch: "Deep Learning,Machine Learning,Python", TensorFlow: "Deep Learning,Machine Learning,Python",
+  "Deep Learning": "Machine Learning", "Spring Boot": "Java", ".NET": "C#", Laravel: "PHP", "Ruby on Rails": "Ruby",
+  "Power BI": "Data Visualization", Tableau: "Data Visualization", Looker: "Data Visualization", "Tailwind CSS": "CSS", Sass: "CSS",
+  "Responsive Design": "CSS", Kubernetes: "Docker", MongoDB: "NoSQL", Cypress: "Test Automation", Playwright: "Test Automation",
+  Selenium: "Test Automation", Airflow: "ETL", Tally: "Accounting", "Google Analytics": "Marketing Analytics", "Figma": "UI Design",
+};
+
+/** Skills these ones show without naming, each with the skill that shows it. Named skills are left out. */
+export function impliedSkills(names: Iterable<string>): Map<string, string> {
+  const own = new Set(names);
+  const out = new Map<string, string>();
+  for (const name of own) for (const s of IMPLIES[name]?.split(",") ?? []) if (!own.has(s) && !out.has(s)) out.set(s, name);
+  return out;
+}
+
 /* ── Roles ────────────────────────────────────────────────────────── */
 
 export type Role = {
   name: string;
-  family: "engineering" | "data" | "design" | "product" | "marketing" | "finance" | "operations" | "people";
+  family: "engineering" | "data" | "design" | "product" | "marketing" | "finance" | "operations" | "people" | "health";
   aliases: string[];
   core: string[];
   useful: string[];
@@ -382,50 +439,61 @@ const role = (
 };
 
 export const ROLES: Role[] = [
-  role("Frontend Developer", "engineering", "front end developer,front-end developer,frontend engineer,ui developer,react developer,web developer", "HTML,CSS,JavaScript,React,Git", "TypeScript,Next.js,Responsive Design,Web Accessibility,Unit Testing,REST APIs", "Web Performance,Tailwind CSS,Redux,Figma,CI/CD,Playwright"),
-  role("Backend Developer", "engineering", "back end developer,back-end developer,backend engineer,api developer,node developer,java developer,python developer", "SQL,REST APIs,Git,PostgreSQL,Data Structures and Algorithms", "Node.js,System Design,Docker,Unit Testing,Redis,Linux", "AWS,Kafka,Microservices,GraphQL,CI/CD,Observability"),
+  role("Frontend Developer", "engineering", "front end developer,front-end developer,frontend engineer,ui developer,react developer,web developer,wordpress developer,web designer,javascript developer,angular developer", "HTML,CSS,JavaScript,React,Git", "TypeScript,Next.js,Responsive Design,Web Accessibility,Unit Testing,REST APIs", "Web Performance,Tailwind CSS,Redux,Figma,CI/CD,Playwright"),
+  role("Backend Developer", "engineering", "back end developer,back-end developer,backend engineer,api developer,node developer,java developer,python developer,php developer,.net developer,golang developer,database developer,django developer,ruby developer", "SQL,REST APIs,Git,PostgreSQL,Data Structures and Algorithms", "Node.js,System Design,Docker,Unit Testing,Redis,Linux", "AWS,Kafka,Microservices,GraphQL,CI/CD,Observability"),
   role("Full-Stack Developer", "engineering", "full stack developer,fullstack developer,full stack engineer,full-stack engineer,fullstack engineer,mern developer,software developer", "JavaScript,React,Node.js,SQL,REST APIs,Git", "TypeScript,PostgreSQL,HTML,CSS,Docker,Unit Testing", "Next.js,AWS,CI/CD,System Design,MongoDB,Redis"),
-  role("Software Engineer", "engineering", "sde,software development engineer,programmer", "Data Structures and Algorithms,Git,SQL,Object-Oriented Design,Unit Testing", "System Design,REST APIs,Python,Java,Docker,Debugging", "AWS,CI/CD,Microservices,Linux,Code Review"),
+  role("Software Engineer", "engineering", "sde,software development engineer,programmer,game developer,blockchain developer,solutions architect,software architect,technical architect,application developer,computer programmer", "Data Structures and Algorithms,Git,SQL,Object-Oriented Design,Unit Testing", "System Design,REST APIs,Python,Java,Docker,Debugging", "AWS,CI/CD,Microservices,Linux,Code Review"),
   role("Mobile Developer", "engineering", "android developer,ios developer,app developer,flutter developer,react native developer,mobile engineer", "Android,Kotlin,REST APIs,Git", "iOS,React Native,Flutter,Unit Testing,Firebase", "App Store Release,CI/CD,UI Design,Swift"),
   role("DevOps Engineer", "engineering", "platform engineer,site reliability engineer,sre,infrastructure engineer", "Linux,Docker,CI/CD,AWS,Git,Bash", "Kubernetes,Terraform,Observability,Networking,Python", "Ansible,Site Reliability,Security Compliance,Go,Serverless"),
   role("Cloud Engineer", "engineering", "aws engineer,azure engineer,cloud architect,cloud developer", "AWS,Linux,Networking,Terraform,Docker", "Kubernetes,Python,CI/CD,Identity and Access Management,Observability", "Azure,Google Cloud,Serverless,Security Compliance"),
-  role("QA Engineer", "engineering", "quality assurance engineer,test engineer,sdet,qa analyst,automation tester,software tester", "Manual Testing,Test Automation,API Testing,Git", "Selenium,Playwright,SQL,Agile,JavaScript,Jira", "Performance Testing,CI/CD,Cypress,Python"),
+  role("QA Engineer", "engineering", "quality assurance engineer,test engineer,sdet,qa analyst,automation tester,software tester,software engineer in test,software development engineer in test,test analyst,manual tester,qa tester", "Manual Testing,Test Automation,API Testing,Git", "Selenium,Playwright,SQL,Agile,JavaScript,Jira", "Performance Testing,CI/CD,Cypress,Python"),
   role("Cybersecurity Analyst", "engineering", "security analyst,security engineer,soc analyst,information security analyst,cyber security analyst", "Network Security,SIEM,Networking,Linux,Vulnerability Management", "Application Security,Identity and Access Management,Python,Security Compliance,Threat Modeling", "Penetration Testing,Cryptography,AWS,Bash"),
-  role("Data Analyst", "data", "business intelligence analyst,bi analyst,reporting analyst,analytics analyst", "SQL,Excel,Data Visualization,Statistics,Data Cleaning", "Python,Power BI,Tableau,Pandas,Communication", "A/B Testing,Google Analytics,Data Modeling,R,Stakeholder Management"),
+  role("Data Analyst", "data", "business intelligence analyst,bi analyst,reporting analyst,analytics analyst,mis executive,mis analyst,insights analyst,product analyst,power bi developer,tableau developer", "SQL,Excel,Data Visualization,Statistics,Data Cleaning", "Python,Power BI,Tableau,Pandas,Communication", "A/B Testing,Google Analytics,Data Modeling,R,Stakeholder Management"),
   role("Data Scientist", "data", "applied scientist,decision scientist", "Python,Statistics,Machine Learning,SQL,Pandas", "Scikit-learn,Data Visualization,A/B Testing,NumPy,Deep Learning", "PyTorch,TensorFlow,NLP,MLOps,Apache Spark"),
   role("Data Engineer", "data", "etl developer,big data engineer,analytics engineer", "SQL,Python,ETL,Data Modeling,Data Warehousing", "Apache Spark,Airflow,AWS,dbt,Git", "Kafka,Snowflake,BigQuery,Docker,Terraform"),
   role("Machine Learning Engineer", "data", "ml engineer,ai engineer,ai/ml engineer,artificial intelligence engineer,deep learning engineer", "Python,Machine Learning,Deep Learning,PyTorch,Git", "MLOps,Docker,SQL,Large Language Models,Scikit-learn,REST APIs", "TensorFlow,Kubernetes,RAG,NLP,Computer Vision,AWS"),
   role("UI/UX Designer", "design", "ux designer,ui designer,ux/ui designer,product designer,interaction designer,ui ux designer", "Figma,UI Design,UX Design,Wireframing,User Research", "Design Systems,Interaction Design,Information Architecture,Typography,Web Accessibility", "HTML,CSS,Photoshop,Product Analytics,Communication"),
-  role("Graphic Designer", "design", "visual designer,brand designer,creative designer,video editor,motion designer", "Photoshop,Typography,Branding,UI Design", "Figma,Video Editing,Communication,Time Management", "Interaction Design,Copywriting,Social Media Marketing"),
+  role("Graphic Designer", "design", "visual designer,brand designer,creative designer,video editor,motion designer,graphic design,illustrator", "Photoshop,Typography,Branding,UI Design", "Figma,Video Editing,Communication,Time Management", "Interaction Design,Copywriting,Social Media Marketing"),
   role("Product Manager", "product", "associate product manager,apm,technical product manager,product owner", "Product Strategy,Roadmapping,Requirements Writing,Prioritization,Stakeholder Management", "Product Analytics,User Research,Agile,SQL,Communication", "A/B Testing,Market Research,Figma,Wireframing"),
   role("Business Analyst", "product", "it business analyst,systems analyst,functional analyst", "Business Analysis,Requirements Writing,SQL,Excel,Stakeholder Management", "Data Visualization,Agile,Jira,Communication,Power BI", "Project Management,Wireframing,Tableau,Process Improvement"),
   role("Project Manager", "product", "program manager,scrum master,delivery manager,project coordinator", "Project Management,Stakeholder Management,Agile,Risk Management,Communication", "Jira,Budgeting,Leadership,Prioritization", "Vendor Management,Excel,Process Improvement,Negotiation"),
-  role("Digital Marketing Specialist", "marketing", "digital marketer,marketing specialist,marketing executive,growth marketer,marketing manager,seo specialist", "SEO,Paid Advertising,Google Analytics,Content Marketing,Social Media Marketing", "Email Marketing,Copywriting,Marketing Analytics,CRM", "A/B Testing,Excel,Branding,Photoshop"),
-  role("Content Writer", "marketing", "copywriter,content strategist,technical writer,content creator", "Copywriting,Content Marketing,SEO,Communication", "Social Media Marketing,Google Analytics,Time Management", "Email Marketing,Branding,HTML"),
-  role("Sales Executive", "marketing", "sales representative,business development executive,account executive,sales manager,business development manager", "Sales,CRM,Communication,Negotiation", "Customer Success,Market Research,Time Management,Excel", "Email Marketing,Leadership,Marketing Analytics"),
-  role("Customer Success Manager", "marketing", "customer support,customer support specialist,account manager,client success manager", "Customer Success,Communication,CRM,Problem Solving", "Stakeholder Management,Time Management,Negotiation", "Excel,Product Analytics,Project Management"),
-  role("Financial Analyst", "finance", "investment analyst,equity research analyst,fp&a analyst,finance analyst,investment banking analyst", "Financial Analysis,Excel,Financial Modeling,Accounting", "Budgeting,Investment Research,SQL,Power BI,Communication", "Python,Risk Management,Statistics"),
-  role("Accountant", "finance", "chartered accountant,accounts executive,junior accountant,accounts manager,auditor", "Accounting,Excel,Taxation,Tally", "Auditing,Budgeting,Financial Analysis,Payroll", "ERP,Communication,Time Management"),
-  role("Operations Manager", "operations", "operations executive,operations analyst,supply chain manager,supply chain analyst,logistics manager", "Process Improvement,Supply Chain,Excel,Leadership,Communication", "Inventory Management,Vendor Management,Budgeting,Project Management", "ERP,SQL,Data Visualization,Quality Management"),
-  role("Mechanical Engineer", "operations", "design engineer,production engineer,manufacturing engineer,quality engineer", "AutoCAD,Quality Management,Process Improvement,Problem Solving", "Project Management,Excel,Communication", "ERP,Python,Vendor Management"),
-  role("HR Specialist", "people", "human resources,hr executive,hr manager,recruiter,talent acquisition specialist,hr generalist", "Recruiting,Employee Relations,Communication,Payroll", "Performance Management,Labour Law,Excel,Learning and Development", "Negotiation,Data Visualization,CRM"),
-  role("Teacher", "people", "lecturer,trainer,instructional designer,tutor,educator,corporate trainer", "Teaching,Communication,Learning and Development", "Time Management,Leadership,Adaptability", "Excel,Video Editing,Problem Solving"),
+  role("Digital Marketing Specialist", "marketing", "digital marketer,marketing specialist,marketing executive,growth marketer,marketing manager,seo specialist,seo executive,marketing operations,marketing operations manager,social media manager,social media executive,performance marketer,marketing analyst,marketing intern,brand manager", "SEO,Paid Advertising,Google Analytics,Content Marketing,Social Media Marketing", "Email Marketing,Copywriting,Marketing Analytics,CRM", "A/B Testing,Excel,Branding,Photoshop"),
+  role("Content Writer", "marketing", "copywriter,content strategist,technical writer,content creator,content writing,editor,journalist", "Copywriting,Content Marketing,SEO,Communication", "Social Media Marketing,Google Analytics,Time Management", "Email Marketing,Branding,HTML"),
+  role("Sales Executive", "marketing", "sales representative,business development executive,account executive,sales manager,business development manager,business development associate,lead generation,inside sales,sales associate,relationship manager,sales officer", "Sales,CRM,Communication,Negotiation", "Customer Success,Market Research,Time Management,Excel", "Email Marketing,Leadership,Marketing Analytics"),
+  role("Customer Success Manager", "marketing", "customer support,customer support specialist,account manager,client success manager,customer service representative,customer service executive,customer care executive,call center executive,technical support engineer", "Customer Success,Communication,CRM,Problem Solving", "Stakeholder Management,Time Management,Negotiation", "Excel,Product Analytics,Project Management"),
+  role("Financial Analyst", "finance", "investment analyst,equity research analyst,fp&a analyst,finance analyst,investment banking analyst,credit analyst,risk analyst,treasury analyst", "Financial Analysis,Excel,Financial Modeling,Accounting", "Budgeting,Investment Research,SQL,Power BI,Communication", "Python,Risk Management,Statistics"),
+  role("Accountant", "finance", "chartered accountant,accounts executive,junior accountant,accounts manager,auditor,accounts assistant,accounts payable,accounts receivable,bookkeeper,tax consultant,audit associate,article assistant", "Accounting,Excel,Taxation,Tally", "Auditing,Budgeting,Financial Analysis,Payroll", "ERP,Communication,Time Management"),
+  role("Operations Manager", "operations", "operations executive,operations analyst,supply chain manager,supply chain analyst,logistics manager,operations associate,warehouse manager,store manager,procurement executive,logistics executive,operations coordinator", "Process Improvement,Supply Chain,Excel,Leadership,Communication", "Inventory Management,Vendor Management,Budgeting,Project Management", "ERP,SQL,Data Visualization,Quality Management"),
+  role("Mechanical Engineer", "operations", "mechanical design engineer,design engineer,maintenance engineer,automobile engineer,production engineer,manufacturing engineer,quality engineer", "AutoCAD,Quality Management,Process Improvement,Problem Solving", "Project Management,Excel,Communication", "ERP,Python,Vendor Management"),
+  role("HR Specialist", "people", "human resources,hr executive,hr manager,recruiter,talent acquisition specialist,hr generalist,hr intern,hr assistant,hr business partner,technical recruiter", "Recruiting,Employee Relations,Communication,Payroll", "Performance Management,Labour Law,Excel,Learning and Development", "Negotiation,Data Visualization,CRM"),
+  role("Teacher", "people", "lecturer,trainer,instructional designer,tutor,educator,corporate trainer,professor,assistant professor,school teacher,academic coordinator", "Teaching,Communication,Learning and Development", "Time Management,Leadership,Adaptability", "Excel,Video Editing,Problem Solving"),
+  role("Registered Nurse", "health", "nurse,staff nurse,nursing officer,clinical nurse,ward nurse,icu nurse,nursing assistant,healthcare assistant", "Patient Care,Medication Administration,Vital Signs Monitoring,Clinical Documentation,Communication", "Infection Control,Life Support,Wound Care,Teamwork,Time Management", "Mentoring,Adaptability,Problem Solving"),
+  role("Civil Engineer", "operations", "site engineer,structural engineer,construction engineer,quantity surveyor,site supervisor,construction manager", "AutoCAD,Site Supervision,Quantity Surveying,Structural Analysis", "Land Surveying,Project Management,Quality Management,Excel,Communication", "Budgeting,Vendor Management,Risk Management"),
+  role("Electrical Engineer", "operations", "electrical design engineer,electronics engineer,embedded engineer,embedded systems engineer,firmware engineer,electrical maintenance engineer,instrumentation engineer", "Electrical Systems,Circuit Design,AutoCAD,Problem Solving", "PLC Programming,MATLAB,Embedded Systems,Quality Management,Communication", "C,Python,Project Management"),
+  role("System Administrator", "engineering", "systems administrator,network administrator,network engineer,it administrator,it support engineer,it support specialist,desktop support engineer,database administrator,linux administrator,windows administrator,it executive", "Linux,Networking,Windows Server,IT Support,Backup and Recovery", "Virtualization,Network Security,Bash,Observability,SQL", "AWS,Azure,Ansible,Python,Docker"),
+  role("Administrative Assistant", "operations", "office assistant,executive assistant,office administrator,data entry operator,data entry,receptionist,office manager,personal assistant,virtual assistant,back office executive,computer operator,admin executive,admin assistant,secretary", "Microsoft Office,Data Entry,Office Administration,Communication,Time Management", "Excel,Calendar Management,Customer Success,Teamwork", "Accounting,CRM,Project Management"),
 ];
 
 const LEVEL_WORDS =
-  /\b(senior|sr\.?|junior|jr\.?|lead|staff|principal|associate|entry[- ]level|intern(ship)?|trainee|graduate|fresher|remote|i{1,3}|iv)\b/gi;
+  /\b(senior|sr\.?|junior|jr\.?|lead(?! generation)|staff(?! nurse)|principal|associate|entry[- ]level|intern(ship)?|trainee|graduate|fresher|remote|i{1,3}|iv)\b/gi;
+
+/** Titles that contain a known one and mean something else. */
+const NOT_THE_ROLE = /\b(?:personal trainer|fitness trainer|dog trainer|gym trainer|film editor)\b/;
+
+const SPELLINGS = ROLES.flatMap((r) => [r.name.toLowerCase(), ...r.aliases].map((spelling) => ({ r, spelling }))).sort((a, b) => b.spelling.length - a.spelling.length);
+/** Whole words only, so "Constrainer" isn't a trainer. A slash or a hyphen also ends a word. */
+const contains = (key: string, spelling: string) => ` ${key.replace(/[/]/g, " ")} `.includes(` ${spelling.replace(/[/]/g, " ")} `) || key.split(/\s+-\s+/).includes(spelling);
 
 export function findRole(raw: string): Role | undefined {
-  const key = raw.toLowerCase().replace(LEVEL_WORDS, " ").replace(/\(.*?\)/g, " ").replace(/\s+/g, " ").trim();
-  if (!key) return undefined;
-  const exact = ROLES.find((r) => r.name.toLowerCase() === key || r.aliases.includes(key));
-  if (exact) return exact;
-  // Longest spelling contained in the title wins: "react native developer" beats "developer".
-  let best: { r: Role; n: number } | undefined;
-  for (const r of ROLES) {
-    for (const spelling of [r.name.toLowerCase(), ...r.aliases]) {
-      if (key.includes(spelling) && (!best || spelling.length > best.n)) best = { r, n: spelling.length };
-    }
+  const plain = raw.toLowerCase().replace(LEVEL_WORDS, " ");
+  // What's in brackets is a place or a team, unless the rest says nothing: "Engineer (Civil)".
+  for (const text of [plain.replace(/\(.*?\)/g, " "), plain]) {
+    const key = text.replace(/[^a-z0-9&+#./ -]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!key || NOT_THE_ROLE.test(key)) continue;
+    const exact = SPELLINGS.find((x) => x.spelling === key);
+    // Longest spelling contained in the title wins: "react native developer" beats "developer".
+    const found = exact ?? SPELLINGS.find((x) => contains(key, x.spelling));
+    if (found) return found.r;
   }
-  return best?.r;
+  return undefined;
 }
