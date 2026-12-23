@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PortfolioView } from "@/components/portfolio/view";
 import { brand } from "@/lib/brand";
+import { databaseReady } from "@/server/db";
 import { publicPortfolio } from "@/server/services/portfolio";
 
-const load = cache(publicPortfolio);
+const load = cache(async (slug: string) => (databaseReady ? publicPortfolio(slug) : null));
 
 export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
   const c = await load((await params).slug);

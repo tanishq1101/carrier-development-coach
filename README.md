@@ -55,7 +55,9 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 3. Under **Settings > Environment Variables**, add `GEMINI_API_KEY`.
 4. Redeploy. The build creates the tables, and the key that signs sessions is made on first use.
 
-Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. Setting `AUTH_SECRET` is optional.
+The build also passes with no database. The site then opens, but sign-up says accounts aren't open until `DATABASE_URL` is set and the project is redeployed.
+
+Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. On Neon, use the pooled address (`-pooler` in the host name) for `DATABASE_URL` and, if you can, the direct one for `DATABASE_URL_UNPOOLED`, which the migrations use. Setting `AUTH_SECRET` is optional.
 
 On any other host, run `npm run db:migrate && npm run build && npm start`, set `APP_URL`, and put it behind a proxy that sets `x-forwarded-for`, because sign-in limits count by address.
 

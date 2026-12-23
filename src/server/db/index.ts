@@ -1,9 +1,13 @@
 import path from "node:path";
+import { attachDatabasePool } from "@vercel/functions";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { env } from "../env";
 import * as schema from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+/** False on a production server with no database yet. Pages still open; sign-in explains what's missing. */
+export const databaseReady = Boolean(env.DATABASE_URL) || !env.isProduction || env.ALLOW_EMBEDDED_DB;
 
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
@@ -17,12 +21,14 @@ async function connect(): Promise<Db> {
   if (env.DATABASE_URL) {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
-    const pool = new Pool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX });
+    const pool = new Pool({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX, idleTimeoutMillis: 5000 });
+    // Vercel pauses idle functions. This closes unused connections first, so they don't leak on the database.
+    if (process.env.VERCEL) attachDatabasePool(pool);
     // Without a listener, a dropped idle connection would crash the process.
     pool.on("error", (err) => console.error("[db] idle client error:", err.message));
     return drizzle(pool, { schema }) as unknown as Db;
   }
-  if (env.isProduction && !env.ALLOW_EMBEDDED_DB) {
+  if (!databaseReady) {
     throw new Error("DATABASE_URL is not set. A production deployment needs a Postgres connection string.");
   }
   const { mkdir } = await import("node:fs/promises");
