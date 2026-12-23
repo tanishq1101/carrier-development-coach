@@ -48,6 +48,7 @@ export function AddResume({ first }: { first: boolean }) {
     <div id="add" className="scroll-mt-20">
       {paste ? (
         <form
+          method="post"
           onSubmit={(e) => {
             e.preventDefault();
             void send(new FormData(e.currentTarget));

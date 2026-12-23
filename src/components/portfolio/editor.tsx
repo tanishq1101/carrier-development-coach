@@ -135,6 +135,7 @@ export function PortfolioEditor({ initial, slug, published, origin }: { initial:
         </Panel>
         <Panel title="Address">
           <form
+            method="post"
             onSubmit={(e) => {
               e.preventDefault();
               renaming.act(() => saveSlug(address), { done: "Address changed. The old link stops working.", then: (s) => setAddress(s) });

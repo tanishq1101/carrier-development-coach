@@ -23,6 +23,7 @@ export function ReviewForm({ mine, name, role }: { mine: Mine | null; name: stri
         </p>
       )}
       <form
+        method="post"
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);

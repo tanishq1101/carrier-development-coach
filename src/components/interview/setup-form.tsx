@@ -17,6 +17,7 @@ export function SetupForm({ role, jobs, jobId }: { role: string | null; jobs: Jo
   const chosen = jobs.find((j) => j.id === job);
   return (
     <form
+      method="post"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);

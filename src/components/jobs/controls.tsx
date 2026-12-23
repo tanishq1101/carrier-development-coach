@@ -42,6 +42,7 @@ export function AddJobForm() {
   const { act, pending } = useAct();
   return (
     <form
+      method="post"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);

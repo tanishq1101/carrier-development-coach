@@ -22,7 +22,7 @@ export function PasswordForm() {
     toast("Password changed. Other devices were signed out.");
   }
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <form method="post" onSubmit={submit} className="grid gap-4">
       <Field label="Current password" htmlFor="current">
         <input id="current" name="current" type="password" required autoComplete="current-password" className={inputStyle} />
       </Field>
@@ -63,7 +63,7 @@ export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
       <dialog ref={dialog} className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-6 text-ink">
         <h2 className="text-[1.25rem]">Delete your account?</h2>
         <p className="mt-2 text-sm text-soft">Your resumes, plan, jobs, interviews, coach messages and portfolio are deleted now. This can&rsquo;t be undone.</p>
-        <form onSubmit={submit} className="mt-5 grid gap-5">
+        <form method="post" onSubmit={submit} className="mt-5 grid gap-5">
           <Field label={hasPassword ? "Your password" : 'Type "delete"'} htmlFor="confirm" error={error || undefined}>
             <input id="confirm" name="confirm" type={hasPassword ? "password" : "text"} required autoComplete={hasPassword ? "current-password" : "off"} className={inputStyle} />
           </Field>

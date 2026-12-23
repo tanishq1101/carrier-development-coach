@@ -11,6 +11,7 @@ export function AddTask() {
   return (
     <form
       ref={form}
+      method="post"
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);

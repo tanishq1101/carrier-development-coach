@@ -11,6 +11,7 @@ export function TryLine() {
   const [result, setResult] = useState(() => reviewBullet(text));
   return (
     <form
+      method="post"
       onSubmit={(e) => {
         e.preventDefault();
         if (text.trim()) setResult(reviewBullet(text.trim()));

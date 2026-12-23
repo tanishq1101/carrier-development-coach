@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button, Field, inputStyle } from "@/components/ui/primitives";
 import { authClient } from "@/lib/auth-client";
 
@@ -19,9 +19,14 @@ function PasswordInput({ id, autoComplete, describe }: { id: string; autoComplet
   );
 }
 
+const never = () => () => {};
+/** False in the HTML the server sends, true once this page's script is running and can handle the form. */
+const useReady = () => useSyncExternalStore(never, () => true, () => false);
+
 function useSubmit(run: (data: FormData) => Promise<{ error?: { message?: string; status?: number } | null }>, onDone: () => void) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -35,7 +40,7 @@ function useSubmit(run: (data: FormData) => Promise<{ error?: { message?: string
     }
     setBusy(false);
   };
-  return { submit, busy, error };
+  return { submit, busy, ready, error };
 }
 
 const Problem = ({ text }: { text: string }) =>
@@ -68,7 +73,7 @@ function SocialButtons({ social, next }: { social: Social; next: string }) {
 }
 
 export function SignInForm({ next, social, canReset, notice }: { next: string; social: Social; canReset: boolean; notice?: string }) {
-  const { submit, busy, error } = useSubmit(
+  const { submit, busy, ready, error } = useSubmit(
     (d) => authClient.signIn.email({ email: String(d.get("email")), password: String(d.get("password")) }),
     enter(next),
   );
@@ -77,7 +82,7 @@ export function SignInForm({ next, social, canReset, notice }: { next: string; s
       <h1 className="mb-6 text-[1.875rem]">Sign in</h1>
       {notice && <p className="mb-5 rounded-md bg-good-wash px-3 py-2.5 text-sm">{notice}</p>}
       <SocialButtons social={social} next={next} />
-      <form onSubmit={submit} className="grid gap-5">
+      <form method="post" onSubmit={submit} className="grid gap-5">
         <Field label="Email" htmlFor="email">
           <input id="email" name="email" type="email" required autoComplete="email" className={inputStyle} />
         </Field>
@@ -85,7 +90,7 @@ export function SignInForm({ next, social, canReset, notice }: { next: string; s
           <PasswordInput id="password" autoComplete="current-password" />
         </Field>
         <Problem text={error} />
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy} disabled={!ready}>
           {busy ? "Signing in" : "Sign in"}
         </Button>
       </form>
@@ -107,7 +112,7 @@ export function SignInForm({ next, social, canReset, notice }: { next: string; s
 }
 
 export function SignUpForm({ next, social }: { next: string; social: Social }) {
-  const { submit, busy, error } = useSubmit(
+  const { submit, busy, ready, error } = useSubmit(
     (d) => authClient.signUp.email({ name: String(d.get("name")).trim(), email: String(d.get("email")), password: String(d.get("password")) }),
     enter(next),
   );
@@ -115,7 +120,7 @@ export function SignUpForm({ next, social }: { next: string; social: Social }) {
     <>
       <h1 className="mb-6 text-[1.875rem]">Create your account</h1>
       <SocialButtons social={social} next={next} />
-      <form onSubmit={submit} className="grid gap-5">
+      <form method="post" onSubmit={submit} className="grid gap-5">
         <Field label="Name" htmlFor="name">
           <input id="name" name="name" required maxLength={80} autoComplete="name" className={inputStyle} />
         </Field>
@@ -137,7 +142,7 @@ export function SignUpForm({ next, social }: { next: string; social: Social }) {
           </Link>{" "}
           says what is stored and who sees it.
         </p>
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy} disabled={!ready}>
           {busy ? "Creating account" : "Create account"}
         </Button>
       </form>
@@ -153,7 +158,7 @@ export function SignUpForm({ next, social }: { next: string; social: Social }) {
 
 export function ForgotForm() {
   const [sent, setSent] = useState(false);
-  const { submit, busy, error } = useSubmit(
+  const { submit, busy, ready, error } = useSubmit(
     (d) => authClient.requestPasswordReset({ email: String(d.get("email")), redirectTo: "/reset-password" }),
     () => setSent(true),
   );
@@ -165,12 +170,12 @@ export function ForgotForm() {
           If that address has an account, a link is on its way. It works for one hour.
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-6 grid gap-5">
+        <form method="post" onSubmit={submit} className="mt-6 grid gap-5">
           <Field label="Email" htmlFor="email">
             <input id="email" name="email" type="email" required autoComplete="email" className={inputStyle} />
           </Field>
           <Problem text={error} />
-          <Button type="submit" busy={busy}>
+          <Button type="submit" busy={busy} disabled={!ready}>
             {busy ? "Sending link" : "Send link"}
           </Button>
         </form>
@@ -180,15 +185,15 @@ export function ForgotForm() {
 }
 
 export function ResetForm({ token }: { token: string }) {
-  const { submit, busy, error } = useSubmit((d) => authClient.resetPassword({ newPassword: String(d.get("password")), token }), enter("/sign-in?reset=1"));
+  const { submit, busy, ready, error } = useSubmit((d) => authClient.resetPassword({ newPassword: String(d.get("password")), token }), enter("/sign-in?reset=1"));
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form method="post" onSubmit={submit} className="grid gap-5">
       <h1 className="text-[1.875rem]">Choose a new password</h1>
       <Field label="New password" htmlFor="password" hint="At least 10 characters. You'll be signed out everywhere else.">
         <PasswordInput id="password" autoComplete="new-password" />
       </Field>
       <Problem text={error} />
-      <Button type="submit" busy={busy}>
+      <Button type="submit" busy={busy} disabled={!ready}>
         {busy ? "Saving password" : "Save password"}
       </Button>
     </form>

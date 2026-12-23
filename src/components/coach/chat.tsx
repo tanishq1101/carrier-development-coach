@@ -105,6 +105,7 @@ export function CoachChat({ tab, className = "" }: { tab: TabId; className?: str
           ))}
         </div>
         <form
+          method="post"
           onSubmit={(e) => {
             e.preventDefault();
             void ask(text);
