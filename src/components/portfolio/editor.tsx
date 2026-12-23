@@ -17,7 +17,11 @@ export function PortfolioEditor({ initial, slug, published, origin }: { initial:
   const [saved, setSaved] = useState(initial);
   const [address, setAddress] = useState(slug);
   const [preview, setPreview] = useState(false);
-  const { act, pending } = useAct();
+  const saving = useAct();
+  const publishing = useAct();
+  const renaming = useAct();
+  const rebuilding = useAct();
+  const pending = saving.pending || publishing.pending || renaming.pending || rebuilding.pending;
   const set = <K extends keyof PortfolioContent>(key: K, value: PortfolioContent[K]) => setC((x) => ({ ...x, [key]: value }));
   const changed = c !== saved;
   const url = `${origin}/p/${slug}`;
@@ -107,16 +111,16 @@ export function PortfolioEditor({ initial, slug, published, origin }: { initial:
       <div className="grid gap-6 xl:sticky xl:top-20">
         <Panel title={published ? "Live" : "Private"} note={published ? "Anyone with the link can open it." : "Only you can see this until you publish."}>
           <div className="grid gap-3">
-            <Button disabled={pending || !changed} onClick={() => act(() => savePortfolio(c), { done: "Saved", then: () => setSaved(c) })}>
-              {pending ? "Saving" : changed ? "Save changes" : "All changes saved"}
+            <Button busy={saving.pending} disabled={pending || !changed} onClick={() => saving.act(() => savePortfolio(c), { done: "Saved", then: () => setSaved(c) })}>
+              {saving.pending ? "Saving" : changed ? "Save changes" : "All changes saved"}
             </Button>
             {published ? (
-              <Button tone="plain" disabled={pending} onClick={() => act(() => publish(false), { done: "Unpublished. The link no longer works." })}>
-                Unpublish
+              <Button tone="plain" busy={publishing.pending} disabled={pending} onClick={() => publishing.act(() => publish(false), { done: "Unpublished. The link no longer works." })}>
+                {publishing.pending ? "Unpublishing" : "Unpublish"}
               </Button>
             ) : (
-              <Button tone="brass" disabled={pending || changed} onClick={() => act(() => publish(true), { done: "Published" })}>
-                {changed ? "Save before publishing" : "Publish"}
+              <Button tone="brass" busy={publishing.pending} disabled={pending || changed} onClick={() => publishing.act(() => publish(true), { done: "Published" })}>
+                {publishing.pending ? "Publishing" : changed ? "Save before publishing" : "Publish"}
               </Button>
             )}
             {published && (
@@ -133,15 +137,15 @@ export function PortfolioEditor({ initial, slug, published, origin }: { initial:
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              act(() => saveSlug(address), { done: "Address changed. The old link stops working.", then: (s) => setAddress(s) });
+              renaming.act(() => saveSlug(address), { done: "Address changed. The old link stops working.", then: (s) => setAddress(s) });
             }}
             className="grid gap-3"
           >
             <Field label="Ends with" htmlFor="slug" hint="Letters, numbers and dashes.">
               <input id="slug" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={60} className={inputStyle} />
             </Field>
-            <Button type="submit" tone="plain" size="sm" disabled={pending || address === slug}>
-              Change address
+            <Button type="submit" tone="plain" size="sm" busy={renaming.pending} disabled={pending || address === slug}>
+              {renaming.pending ? "Changing" : "Change address"}
             </Button>
           </form>
         </Panel>
@@ -152,7 +156,9 @@ export function PortfolioEditor({ initial, slug, published, origin }: { initial:
             title="Replace this page?"
             confirm="Replace"
             tone="plain"
-            onConfirm={() => act(draftPortfolio, { done: "Rebuilt from your resume", then: () => window.location.reload() })}
+            busy={rebuilding.pending}
+            disabled={pending}
+            onConfirm={() => rebuilding.act(draftPortfolio, { done: "Rebuilt from your resume", then: () => window.location.reload() })}
           >
             Everything you edited here is overwritten.
           </ConfirmButton>

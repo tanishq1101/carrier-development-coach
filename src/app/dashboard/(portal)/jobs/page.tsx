@@ -2,11 +2,14 @@ import clsx from "clsx";
 import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Form from "next/form";
 import { Suspense } from "react";
 import { AddJobForm, SaveButton, StatusSelect } from "@/components/jobs/controls";
 import { RoleInput } from "@/components/profile-form";
 import { BandIcon, ScoreDial } from "@/components/ui/charts";
-import { Button, ButtonLink, Chip, Empty, PageHead, Panel, inputStyle } from "@/components/ui/primitives";
+import { LoadingNote } from "@/components/ui/loading-note";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { ButtonLink, Chip, Empty, PageHead, Panel, inputStyle } from "@/components/ui/primitives";
 import { ago, plural } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/job-status";
 import { requireUser } from "@/server/auth/session";
@@ -56,7 +59,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/dashboard/j
 
       {view === "find" && (
         <>
-          <form key={`${query}|${country}|${remoteOnly}`} className="mb-6 grid items-end gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-[1.6fr_1fr_auto_auto] sm:p-5">
+          <Form action="/dashboard/jobs" key={`${query}|${country}|${remoteOnly}`} className="mb-6 grid items-end gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-[1.6fr_1fr_auto_auto] sm:p-5">
             <div>
               <label htmlFor="q" className="mb-1.5 block text-sm font-semibold">
                 Role
@@ -73,10 +76,10 @@ export default async function JobsPage({ searchParams }: PageProps<"/dashboard/j
               <input type="checkbox" name="remote" defaultChecked={remoteOnly} className="size-5 accent-dado" />
               Remote only
             </label>
-            <Button type="submit">Search</Button>
-          </form>
+            <SubmitButton busy="Searching">Search</SubmitButton>
+          </Form>
           {query ? (
-            <Suspense key={`results|${query}|${country}|${remoteOnly}`} fallback={<p role="status" className="py-10 text-soft">Reading the job feeds. The first search for a role takes a few seconds.</p>}>
+            <Suspense key={`results|${query}|${country}|${remoteOnly}`} fallback={<LoadingNote>Reading the job feeds. The first search for a role takes a few seconds.</LoadingNote>}>
               <Results userId={user.id} query={query} country={country} remoteOnly={remoteOnly} />
             </Suspense>
           ) : (

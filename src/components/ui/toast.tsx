@@ -25,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex flex-col items-center gap-2 md:bottom-6">
         {toasts.map((t) => (
-          <div key={t.id} role={t.bad ? "alert" : "status"} className={`pointer-events-auto flex max-w-lg items-start gap-3 rounded-md px-4 py-3 text-sm shadow-lg ${t.bad ? "bg-bad-wash text-ink outline outline-bad/40" : "bg-ink text-wall"}`}>
+          <div key={t.id} role={t.bad ? "alert" : "status"} className={`pointer-events-auto flex animate-rise max-w-lg items-start gap-3 rounded-md px-4 py-3 text-sm shadow-lg ${t.bad ? "bg-bad-wash text-ink outline outline-bad/40" : "bg-ink text-wall"}`}>
             <span>{t.text}</span>
             <button type="button" onClick={() => drop(t.id)} aria-label="Dismiss" className="-m-1 p-1 opacity-70 hover:opacity-100">
               <X className="size-4" />

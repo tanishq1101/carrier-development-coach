@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { brand } from "@/lib/brand";
 import { getDb, schema, type Db } from "../db";
 import { env } from "../env";
@@ -69,7 +70,8 @@ async function build() {
       expiresIn: 60 * 60 * 24 * 14,
       updateAge: 60 * 60 * 24,
     },
-    user: { deleteUser: { enabled: true } },
+    // The home page is cached and may be showing this person's review.
+    user: { deleteUser: { enabled: true, afterDelete: async () => revalidatePath("/") } },
     // Kept in the database, so the count holds when several servers share the traffic. The numbers are per
     // address and leave room for a classroom behind one connection.
     rateLimit: {

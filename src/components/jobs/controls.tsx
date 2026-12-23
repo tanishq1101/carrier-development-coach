@@ -18,7 +18,7 @@ export function SaveButton({ id, saved }: { id: string; saved: boolean }) {
       Saved
     </Button>
   ) : (
-    <Button size="sm" disabled={pending} onClick={() => act(() => saveListing(id), { then: (jobId) => router.push(`/dashboard/jobs/${jobId}`) })}>
+    <Button size="sm" busy={pending} onClick={() => act(() => saveListing(id), { then: (jobId) => router.push(`/dashboard/jobs/${jobId}`) })}>
       {pending ? "Saving" : "Save and compare"}
     </Button>
   );
@@ -66,7 +66,7 @@ export function AddJobForm() {
         </Field>
       </div>
       <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Comparing" : "Add and compare"}
         </Button>
       </div>
@@ -83,7 +83,7 @@ export function Notes({ id, value }: { id: string; value: string }) {
         Notes
       </label>
       <textarea id="notes" value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={5000} placeholder="Who you spoke to, what they said, when to follow up" className={inputStyle} />
-      <Button size="sm" tone="plain" className="mt-2" disabled={pending || text === value} onClick={() => act(() => saveNotes(id, text), { done: "Notes saved" })}>
+      <Button size="sm" tone="plain" className="mt-2" busy={pending} disabled={text === value} onClick={() => act(() => saveNotes(id, text), { done: "Notes saved" })}>
         {pending ? "Saving" : "Save notes"}
       </Button>
     </div>
@@ -92,12 +92,13 @@ export function Notes({ id, value }: { id: string; value: string }) {
 
 export function CoverLetter({ id, letter, by, canDraft }: { id: string; letter: string | null; by: string | null; canDraft: boolean }) {
   const [text, setText] = useState(letter ?? "");
-  const { act, pending } = useAct();
-  const draft = () => act(() => draftLetter(id), { done: "Draft ready", then: (t) => setText(t) });
+  const drafting = useAct();
+  const saving = useAct();
+  const draft = () => drafting.act(() => draftLetter(id), { done: "Draft ready", then: (t) => setText(t) });
   if (!letter && !text)
     return (
-      <Button disabled={pending || !canDraft} onClick={draft}>
-        {pending ? "Drafting" : "Draft a letter"}
+      <Button busy={drafting.pending} disabled={!canDraft} onClick={draft}>
+        {drafting.pending ? "Drafting" : "Draft a letter"}
       </Button>
     );
   return (
@@ -107,11 +108,11 @@ export function CoverLetter({ id, letter, by, canDraft }: { id: string; letter: 
       </label>
       <textarea id="letter" value={text} onChange={(e) => setText(e.target.value)} rows={16} maxLength={8000} className={inputStyle} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={pending || text === letter} onClick={() => act(() => saveLetter(id, text), { done: "Letter saved" })}>
-          Save letter
+        <Button size="sm" busy={saving.pending} disabled={drafting.pending || text === letter} onClick={() => saving.act(() => saveLetter(id, text), { done: "Letter saved" })}>
+          {saving.pending ? "Saving" : "Save letter"}
         </Button>
-        <Button size="sm" tone="plain" disabled={pending} onClick={draft}>
-          {pending ? "Working" : "Draft again"}
+        <Button size="sm" tone="plain" busy={drafting.pending} disabled={saving.pending} onClick={draft}>
+          {drafting.pending ? "Drafting" : "Draft again"}
         </Button>
         <CopyButton text={text} />
       </div>

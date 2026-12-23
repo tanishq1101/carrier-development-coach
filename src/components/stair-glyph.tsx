@@ -37,6 +37,18 @@ export function Logo({ className, tread = "currentColor", post = "var(--brass)" 
   );
 }
 
+/** The mark at work: the treads light one after another, going up. Decorative, so say what's loading beside it. */
+export function Loader({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      {LOGO_RADII.map((r, i) => (
+        <path key={i} d={treadPath(i, INNER, r)} fill="currentColor" className="animate-tread" style={{ animationDelay: `${i * 140}ms` }} />
+      ))}
+      <circle cx="50" cy="50" r="8.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** The same drawing with one tread picked out, used beside each stage's name. */
 export function StageGlyph({ index, className, done = false }: { index: number; className?: string; done?: boolean }) {
   return (

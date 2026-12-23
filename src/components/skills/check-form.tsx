@@ -15,7 +15,7 @@ export function CheckForm({ role, again }: { role: string | null; again: boolean
         </label>
         <RoleInput id="role" name="role" value={role} required />
       </div>
-      <Button type="submit" disabled={pending} className="shrink-0">
+      <Button type="submit" busy={pending} className="shrink-0">
         {pending ? "Reading job ads" : again ? "Compare again" : "Compare my skills"}
       </Button>
     </form>

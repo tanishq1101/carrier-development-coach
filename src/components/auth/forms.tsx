@@ -85,7 +85,7 @@ export function SignInForm({ next, social, canReset, notice }: { next: string; s
           <PasswordInput id="password" autoComplete="current-password" />
         </Field>
         <Problem text={error} />
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" busy={busy}>
           {busy ? "Signing in" : "Sign in"}
         </Button>
       </form>
@@ -126,7 +126,18 @@ export function SignUpForm({ next, social }: { next: string; social: Social }) {
           <PasswordInput id="password" autoComplete="new-password" />
         </Field>
         <Problem text={error} />
-        <Button type="submit" disabled={busy}>
+        <p className="text-sm text-soft">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="prose-link">
+            terms
+          </Link>
+          . The{" "}
+          <Link href="/privacy" className="prose-link">
+            privacy policy
+          </Link>{" "}
+          says what is stored and who sees it.
+        </p>
+        <Button type="submit" busy={busy}>
           {busy ? "Creating account" : "Create account"}
         </Button>
       </form>
@@ -135,11 +146,6 @@ export function SignUpForm({ next, social }: { next: string; social: Social }) {
         <Link href="/sign-in" className="prose-link">
           Sign in
         </Link>
-        . Read{" "}
-        <Link href="/privacy" className="prose-link">
-          how your data is handled
-        </Link>
-        .
       </p>
     </>
   );
@@ -164,7 +170,7 @@ export function ForgotForm() {
             <input id="email" name="email" type="email" required autoComplete="email" className={inputStyle} />
           </Field>
           <Problem text={error} />
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" busy={busy}>
             {busy ? "Sending link" : "Send link"}
           </Button>
         </form>
@@ -182,7 +188,7 @@ export function ResetForm({ token }: { token: string }) {
         <PasswordInput id="password" autoComplete="new-password" />
       </Field>
       <Problem text={error} />
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" busy={busy}>
         {busy ? "Saving password" : "Save password"}
       </Button>
     </form>

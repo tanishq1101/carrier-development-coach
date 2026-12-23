@@ -11,7 +11,7 @@ src/server/engines          scoring, matching, parsing       plain functions: no
 src/server/{db,auth,ai}     Postgres, sign-in, model access
 ```
 
-**Every service function takes a `userId` and filters by it.** Pages and actions never query the database themselves, so that is the only place access is decided. `tests/services.test.ts` checks that one person can't reach another's rows.
+**Every service function takes a `userId` and filters by it.** Pages and actions never query the database themselves, so that is the only place access is decided. `tests/services.test.ts` checks that one person can't reach another's rows. Two reads are public on purpose: a published portfolio, and approved reviews in `services/review.ts`.
 
 **Forms go through `action()` and route handlers through `respond()`** (`src/server/respond.ts`). Both check the session and turn errors into messages.
 

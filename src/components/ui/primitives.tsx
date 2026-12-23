@@ -8,6 +8,8 @@ import overview from "@/assets/stairs-overview.webp";
 import plan from "@/assets/stairs-plan.webp";
 import resume from "@/assets/stairs-resume.webp";
 import skills from "@/assets/stairs-skills.webp";
+import { Loader } from "@/components/stair-glyph";
+import { LinkHint } from "./link-hint";
 
 type Tone = "primary" | "brass" | "plain" | "quiet" | "danger";
 const tone: Record<Tone, string> = {
@@ -18,16 +20,27 @@ const tone: Record<Tone, string> = {
   danger: "border border-bad/50 text-bad hover:bg-bad-wash",
 };
 const size = { sm: "min-h-9 px-3 text-xs", md: "min-h-11 px-4 text-sm", lg: "min-h-13 px-6 text-base" };
-const base = "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors disabled:opacity-55 disabled:cursor-not-allowed text-center";
+const base = "inline-flex items-center justify-center gap-2 rounded-md font-semibold pressable disabled:cursor-not-allowed text-center";
 
 type Look = { tone?: Tone; size?: keyof typeof size };
 
-export function Button({ tone: t = "primary", size: s = "md", className, type = "button", ...props }: ComponentProps<"button"> & Look) {
-  return <button type={type} className={clsx(base, tone[t], size[s], className)} {...props} />;
+/** `busy` is for the button that was pressed: it shows the loader and can't be pressed twice. */
+export function Button({ tone: t = "primary", size: s = "md", className, type = "button", busy = false, disabled, children, ...props }: ComponentProps<"button"> & Look & { busy?: boolean }) {
+  return (
+    <button type={type} disabled={disabled || busy} aria-busy={busy || undefined} className={clsx(base, tone[t], size[s], busy ? "cursor-progress!" : "disabled:opacity-55", className)} {...props}>
+      {busy && <Loader className="size-[1.35em] shrink-0" />}
+      {children}
+    </button>
+  );
 }
 
-export function ButtonLink({ tone: t = "primary", size: s = "md", className, ...props }: ComponentProps<typeof Link> & Look) {
-  return <Link className={clsx(base, tone[t], size[s], className)} {...props} />;
+export function ButtonLink({ tone: t = "primary", size: s = "md", className, children, ...props }: ComponentProps<typeof Link> & Look) {
+  return (
+    <Link className={clsx(base, "relative overflow-hidden", tone[t], size[s], className)} {...props}>
+      {children}
+      <LinkHint />
+    </Link>
+  );
 }
 
 const ART = { overview, resume, skills, plan, jobs, interview };

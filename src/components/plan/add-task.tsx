@@ -27,7 +27,7 @@ export function AddTask() {
       <Field label="Hours" htmlFor="hours">
         <input id="hours" name="hours" type="number" inputMode="decimal" min={0.5} max={200} step={0.5} defaultValue={1} required className={inputStyle} />
       </Field>
-      <Button type="submit" tone="plain" disabled={pending}>
+      <Button type="submit" tone="plain" busy={pending}>
         {pending ? "Adding" : "Add task"}
       </Button>
     </form>

@@ -14,7 +14,7 @@ export function TestKey({ action }: { action: () => Promise<ActionResult<Outcome
   const Icon = outcome?.ok ? CheckCircle2 : XCircle;
   return (
     <div className="mt-4">
-      <Button tone="plain" disabled={pending} onClick={() => act(action, { then: setOutcome })}>
+      <Button tone="plain" busy={pending} onClick={() => act(action, { then: setOutcome })}>
         {pending ? "Asking the model" : "Test the key"}
       </Button>
       <p role="status" className="mt-3 flex items-start gap-2 text-sm empty:hidden">

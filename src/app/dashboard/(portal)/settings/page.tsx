@@ -2,19 +2,22 @@ import { CheckCircle2, CircleDashed, Download } from "lucide-react";
 import type { Metadata } from "next";
 import { ProfileForm } from "@/components/profile-form";
 import { DeleteAccount, PasswordForm } from "@/components/settings/account";
+import { ReviewForm } from "@/components/settings/review";
 import { TestKey } from "@/components/settings/test-key";
 import { PageHead, Panel } from "@/components/ui/primitives";
 import { aiEnabled, aiProvider } from "@/server/ai";
 import { requireUser } from "@/server/auth/session";
 import { hasPassword } from "@/server/services/account";
 import { getProfile } from "@/server/services/profile";
+import { latestResume } from "@/server/services/resume";
+import { myReview } from "@/server/services/review";
 import { testAi } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [profile, password] = await Promise.all([getProfile(user.id), hasPassword(user.id)]);
+  const [profile, password, review, resume] = await Promise.all([getProfile(user.id), hasPassword(user.id), myReview(user.id), latestResume(user.id)]);
   const ai = aiEnabled();
   return (
     <>
@@ -36,6 +39,9 @@ export default async function SettingsPage() {
             </p>
             {ai && <TestKey action={testAi} />}
           </Panel>
+          <Panel id="review" className="scroll-mt-20" title="Leave a review" note="Honest ones are the useful ones. Each is read before it goes on the home page.">
+            {resume || review ? <ReviewForm key={review?.updatedAt.toISOString() ?? "new"} mine={review && { name: review.name, detail: review.detail, text: review.text, approved: review.approved }} name={user.name} role={profile.targetRole} /> : <p className="text-sm text-soft">Score a resume first. Reviews come only from people who have used it.</p>}
+          </Panel>
         </div>
         <div className="grid gap-6">
           <Panel title="Account">
@@ -53,7 +59,7 @@ export default async function SettingsPage() {
           </Panel>
           <Panel title="Your data">
             <p className="mb-4 text-sm text-soft">One file with everything stored about you.</p>
-            <a href="/api/account" download className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-soft">
+            <a href="/api/account" download className="pressable inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-soft">
               <Download className="size-4" aria-hidden="true" /> Download my data
             </a>
             <div className="mt-6 border-t border-line pt-5">

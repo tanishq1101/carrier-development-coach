@@ -54,7 +54,7 @@ export function ProfileForm({ values, submit = "Save", done = "Saved" }: { value
         Remote jobs only
       </label>
       <div className="sm:col-span-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" busy={pending}>
           {pending ? "Saving" : submit}
         </Button>
       </div>

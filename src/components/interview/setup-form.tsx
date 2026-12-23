@@ -75,7 +75,7 @@ export function SetupForm({ role, jobs, jobId }: { role: string | null; jobs: Jo
         </Field>
       </div>
       <div>
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" busy={pending}>
           {pending ? "Preparing questions" : "Go to the interview room"}
         </Button>
       </div>

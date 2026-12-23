@@ -5,7 +5,7 @@ import { getDb, schema } from "../db";
 export async function exportAccount(userId: string) {
   const db = await getDb();
   const s = schema;
-  const [user, profile, cycles, resumes, skillAnalyses, userSkills, tasks, jobs, interviews, messages, portfolio, activity] = await Promise.all([
+  const [user, profile, cycles, resumes, skillAnalyses, userSkills, tasks, jobs, interviews, messages, portfolio, review, activity] = await Promise.all([
     db.query.user.findFirst({ where: eq(s.user.id, userId), columns: { name: true, email: true, createdAt: true } }),
     db.query.profile.findFirst({ where: eq(s.profile.userId, userId) }),
     db.query.cycle.findMany({ where: eq(s.cycle.userId, userId) }),
@@ -17,6 +17,7 @@ export async function exportAccount(userId: string) {
     db.query.interview.findMany({ where: eq(s.interview.userId, userId), columns: { seat: false }, with: { questions: true, events: true } }),
     db.query.coachMessage.findMany({ where: eq(s.coachMessage.userId, userId) }),
     db.query.portfolio.findFirst({ where: eq(s.portfolio.userId, userId) }),
+    db.query.review.findFirst({ where: eq(s.review.userId, userId) }),
     db.query.activity.findMany({ where: eq(s.activity.userId, userId) }),
   ]);
   return {
@@ -24,7 +25,7 @@ export async function exportAccount(userId: string) {
     user, profile, cycles, resumes, skillAnalyses, userSkills, tasks, jobs,
     // An unfinished interview's questions and marking notes stay hidden here too.
     interviews: interviews.map((i) => (i.status === "active" ? { ...i, questions: [] } : i)),
-    messages, portfolio, activity,
+    messages, portfolio, review: review ?? null, activity,
   };
 }
 

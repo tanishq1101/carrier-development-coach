@@ -3,6 +3,7 @@
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { deleteTask, moveTask } from "@/app/dashboard/(portal)/plan/actions";
+import { Loader } from "@/components/stair-glyph";
 import { RemoveButton } from "@/components/ui/remove-button";
 import { useToast } from "@/components/ui/toast";
 
@@ -22,7 +23,7 @@ export function TaskRow({ task }: { task: Task }) {
   const done = status === "done";
   return (
     <li className="grid grid-cols-[1.75rem_1fr_auto] items-start gap-x-3 py-4 first:pt-0 last:pb-0">
-      <input type="checkbox" checked={done} disabled={pending} onChange={() => move(done ? "todo" : "done")} aria-label={`Done: ${task.title}`} className="mt-1 size-5 accent-dado" />
+      {pending ? <Loader className="mt-1 size-5 text-link" /> : <input type="checkbox" checked={done} onChange={() => move(done ? "todo" : "done")} aria-label={`Done: ${task.title}`} className="mt-1 size-5 accent-dado" />}
       <div className="min-w-0">
         <p className={`font-semibold ${done ? "text-soft line-through" : ""}`}>{task.title}</p>
         {task.detail && !done && <p className="mt-1 text-sm text-soft">{task.detail}</p>}

@@ -30,7 +30,7 @@ export function PasswordForm() {
         <input id="next" name="next" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputStyle} />
       </Field>
       <div>
-        <Button type="submit" tone="plain" disabled={busy}>
+        <Button type="submit" tone="plain" busy={busy}>
           {busy ? "Changing" : "Change password"}
         </Button>
       </div>
@@ -71,7 +71,7 @@ export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
             <Button tone="plain" onClick={() => dialog.current?.close()}>
               Keep my account
             </Button>
-            <Button type="submit" tone="danger" disabled={busy}>
+            <Button type="submit" tone="danger" busy={busy}>
               {busy ? "Deleting" : "Delete everything"}
             </Button>
           </div>

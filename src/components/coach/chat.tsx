@@ -2,7 +2,8 @@
 
 import { SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Logo } from "@/components/stair-glyph";
+import { Loader, Logo } from "@/components/stair-glyph";
+import { LoadingNote } from "@/components/ui/loading-note";
 import { RichText } from "@/components/ui/rich-text";
 import { useToast } from "@/components/ui/toast";
 import { STARTERS, type TabId } from "@/lib/coach-starters";
@@ -72,7 +73,7 @@ export function CoachChat({ tab, className = "" }: { tab: TabId; className?: str
   return (
     <div className={`flex min-h-0 flex-col ${className}`}>
       <div className="min-h-0 grow overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite" aria-busy={busy}>
-        {messages === null && <p className="text-sm text-soft">Loading your conversation</p>}
+        {messages === null && <LoadingNote className="py-10 text-sm">Loading your conversation</LoadingNote>}
         {messages?.length === 0 && (
           <p className="max-w-[48ch] text-sm text-soft">
             Ask about anything in your account: a score, a skill, a job, an answer you gave.
@@ -87,7 +88,7 @@ export function CoachChat({ tab, className = "" }: { tab: TabId; className?: str
               </li>
             ) : (
               <li key={m.id} className="grid grid-cols-[1.75rem_1fr] gap-3 text-sm">
-                <Logo className="size-7 text-dado dark:text-on-dado-soft" />
+                {m.content ? <Logo className="size-7 text-dado dark:text-on-dado-soft" /> : <Loader className="size-7 text-dado dark:text-on-dado-soft" />}
                 <div className="min-w-0 pt-0.5 [overflow-wrap:anywhere]">{m.content ? <RichText text={m.content} /> : <span className="text-soft">Reading your results</span>}</div>
               </li>
             ),
@@ -114,8 +115,8 @@ export function CoachChat({ tab, className = "" }: { tab: TabId; className?: str
             Ask the coach
           </label>
           <textarea id={`ask-${tab}`} ref={box} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} rows={2} maxLength={2000} placeholder="Ask the coach" className="field-sizing-content max-h-40 min-h-12 w-full resize-none rounded-md border border-line bg-surface px-3 py-2.5 text-sm placeholder:text-soft" />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-12 shrink-0 place-items-center rounded-md bg-dado text-on-dado hover:bg-dado-deep disabled:opacity-50">
-            <SendHorizontal className="size-5" aria-hidden="true" />
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send" aria-busy={busy || undefined} className="grid size-12 shrink-0 place-items-center rounded-md bg-dado text-on-dado hover:bg-dado-deep disabled:not-aria-busy:opacity-50">
+            {busy ? <Loader className="size-6" /> : <SendHorizontal className="size-5" aria-hidden="true" />}
           </button>
         </form>
       </div>

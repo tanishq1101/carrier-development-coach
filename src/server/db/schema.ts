@@ -360,6 +360,23 @@ export const portfolio = pgTable("portfolio", {
   updatedAt: updatedAt(),
 });
 
+/** What people say about the product. One each, and none is public until `approved` is switched on in the database. */
+export const review = pgTable(
+  "review",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    detail: text("detail").default("").notNull(),
+    text: text("text").notNull(),
+    approved: boolean("approved").default(false).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("review_approved_idx").on(t.approved, t.updatedAt)],
+);
+
 export const activity = pgTable(
   "activity",
   {

@@ -4,8 +4,9 @@ import { Camera, CameraOff, Mic, MicOff, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent } from "react";
-import { Logo } from "@/components/stair-glyph";
+import { Loader, Logo } from "@/components/stair-glyph";
 import { Meter } from "@/components/ui/charts";
+import { LoadingNote } from "@/components/ui/loading-note";
 import { Button, ButtonLink } from "@/components/ui/primitives";
 import { DIMENSIONS, NOT_COVERED, type Dimension } from "@/lib/interview-labels";
 import type { AnswerScore } from "@/server/engines/interview";
@@ -358,11 +359,7 @@ export function Room({ id, role, company, secure, total, minutes }: Props) {
           </div>
         )}
 
-        {phase === "loading" && (
-          <p role="status" className="py-20 text-center text-soft">
-            Loading the question
-          </p>
-        )}
+        {phase === "loading" && <LoadingNote>Loading the question</LoadingNote>}
 
         {phase === "question" && question && (
           <>
@@ -416,7 +413,7 @@ export function Room({ id, role, company, secure, total, minutes }: Props) {
                   </div>
                   {notice}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button size="lg" onClick={submit} disabled={sending}>
+                    <Button size="lg" onClick={submit} busy={sending}>
                       {sending ? "Handing in" : question.position + 1 === question.total ? "Hand in and finish" : "Hand in answer"}
                     </Button>
                     {dictation.supported && question.kind !== "code" && (
@@ -479,6 +476,7 @@ export function Room({ id, role, company, secure, total, minutes }: Props) {
 
         {phase === "finishing" && (
           <div className="py-20 text-center">
+            {!problem && <Loader className="mx-auto mb-5 size-16 text-dado dark:text-on-dado-soft" />}
             <h1 className="text-[1.75rem]">{problem ? "Your answers are saved" : "Marking your answers"}</h1>
             <p role="status" className="mt-2 text-soft">
               {problem || "This can take up to half a minute."}

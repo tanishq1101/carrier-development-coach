@@ -46,7 +46,20 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 | Interview | Practice or secure mode, spoken or typed, with a report |
 | Coach | Answers from your own results. Also opens beside every other tab |
 | Portfolio | A public page built from your resume |
-| Settings | Target role, password, data download, account deletion |
+| Settings | Target role, password, leaving a review, data download, account deletion |
+
+## Approve a review
+
+People who have scored a resume can leave a review in Settings. None is public until you approve it, and the home page says there are none until then.
+
+1. Open your database's table editor and find the `review` table.
+2. Read the row, then set `approved` to `true`.
+
+It shows on the home page within about ten minutes. To take it down, set `approved` back to `false`. When someone edits their review it goes back to waiting. Don't write reviews yourself: the page tells visitors they come from account holders.
+
+## Terms and privacy
+
+They live in `src/app/terms/page.tsx` and `src/app/privacy/page.tsx`. They describe what this code does, in plain words, and no lawyer has checked them. Change them when you change what is stored or who receives it, along with the date at the bottom of each file. Both send questions to the address in `REPORT_URL` in `src/lib/brand.ts`, which is this repository's public issue page.
 
 ## Deploy to Vercel
 
@@ -56,6 +69,8 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 4. Redeploy. The build creates the tables, and the key that signs sessions is made on first use.
 
 The build also passes with no database. The site then opens, but sign-up says accounts aren't open until `DATABASE_URL` is set and the project is redeployed.
+
+After you add a custom domain, redeploy once. Sign-in only accepts the addresses Vercel listed when the site was built, so on a new domain it fails until then. Setting `APP_URL` to the domain does the same job.
 
 Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. On Neon, use the pooled address (`-pooler` in the host name) for `DATABASE_URL` and, if you can, the direct one for `DATABASE_URL_UNPOOLED`, which the migrations use. Setting `AUTH_SECRET` is optional.
 

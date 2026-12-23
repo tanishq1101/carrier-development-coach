@@ -3,6 +3,7 @@
 import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { Loader } from "@/components/stair-glyph";
 import { Button, inputStyle } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 
@@ -58,7 +59,7 @@ export function AddResume({ first }: { first: boolean }) {
           <textarea id="resume-text" name="text" required rows={12} minLength={200} maxLength={60000} className={inputStyle} />
           <p className="mt-1.5 text-xs text-soft">Pasting skips the file and layout check. Upload the real file before you apply anywhere.</p>
           <div className="mt-4 flex gap-2">
-            <Button type="submit" disabled={working}>
+            <Button type="submit" busy={working}>
               {working ? "Scoring" : "Score this text"}
             </Button>
             <Button tone="quiet" onClick={() => setPaste(false)}>
@@ -80,15 +81,15 @@ export function AddResume({ first }: { first: boolean }) {
           }}
           className={`rounded-lg border-2 border-dashed px-6 text-center transition-colors ${first ? "py-14" : "py-7"} ${over ? "border-brass bg-warn-wash" : "border-line"}`}
         >
-          <FileUp className="mx-auto size-8 text-link" aria-hidden="true" />
-          <p className="mt-3 font-semibold">{working ? "Reading your resume" : "Drop your resume here"}</p>
+          {working ? <Loader className="mx-auto size-12 text-link" /> : <FileUp className={`mx-auto size-8 text-link transition-transform duration-200 ${over ? "-translate-y-1.5" : ""}`} aria-hidden="true" />}
+          <p className="mt-3 font-semibold" role="status">{working ? "Reading your resume" : "Drop your resume here"}</p>
           <p className="mt-1 text-sm text-soft">PDF or Word, up to 5 MB. The file itself isn&rsquo;t kept.</p>
           <input ref={input} type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" tabIndex={-1} aria-label="Resume file" onChange={(e) => {
             pick(e.target.files?.[0]);
             e.target.value = "";
           }} />
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button disabled={working} onClick={() => input.current?.click()}>
+            <Button busy={working} onClick={() => input.current?.click()}>
               {working ? "Scoring" : "Choose file"}
             </Button>
             <Button tone="plain" disabled={working} onClick={() => setPaste(true)}>

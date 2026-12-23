@@ -2,15 +2,34 @@ import { AlertTriangle, CheckCircle2, CircleDashed } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Climb } from "@/components/landing/climb";
+import { Reviews } from "@/components/landing/reviews";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { TryLine } from "@/components/landing/try-line";
+import { Ways } from "@/components/landing/ways";
 import { StageGlyph } from "@/components/stair-glyph";
 import { ButtonLink } from "@/components/ui/primitives";
 import { brand } from "@/lib/brand";
+import { databaseReady } from "@/server/db";
+import { publicReviews } from "@/server/services/review";
+
+// Approving a review happens in the database, so the page looks again every ten minutes.
+export const revalidate = 600;
+
+async function approvedReviews() {
+  if (!databaseReady) return [];
+  try {
+    return await publicReviews();
+  } catch (err) {
+    // The page is worth showing without them.
+    console.error("[reviews]", err);
+    return [];
+  }
+}
 
 function Step({ index, name, title, children, example }: { index: number; name: string; title: string; children: ReactNode; example: ReactNode }) {
   return (
-    <section id={name.toLowerCase()} data-at={(index + 0.5) / 5} data-stage={index} className="flex flex-col justify-center py-14 lg:min-h-[94dvh] lg:py-20">
+    <section id={name.toLowerCase()} data-section="stages" data-at={(index + 0.5) / 5} data-stage={index} className="flex flex-col justify-center py-14 lg:min-h-[94dvh] lg:py-20">
       <p className="flex items-center gap-3 font-semibold text-link">
         <StageGlyph index={index} className="size-9 text-dado dark:text-on-dado-soft" />
         {name}
@@ -33,17 +52,18 @@ const QUESTIONS: [string, ReactNode][] = [
   ["Does it need AI to work?", "No. Scoring, skill gaps, job matching, interview questions and marking all have built-in versions that give the same answer every time. With an AI key connected, feedback gets more detailed, and the app labels which kind you’re reading."],
   ["Is the secure interview proctored?", "Not by a person, and no browser can fully stop cheating. It runs in full screen, shows one question at a time with a server-side clock, and records when you leave the window, paste text or open a second tab. Those signals appear in your report. Your camera preview stays on your device and is never recorded or uploaded."],
   ["Where do the jobs come from?", "Public feeds from Himalayas, Remotive, Jobicy and, for German-speaking countries, Arbeitnow. Every listing links to its source. When a feed is down the page says so. You can also paste any job you found elsewhere."],
-  ["Who can see my resume?", <>Nobody else on {brand.name}. If this site has an AI model connected, your resume text is sent to that provider to write feedback, and never to anyone else. You can download everything we store or delete the whole account from Settings. <Link href="/privacy" className="prose-link">How your data is handled</Link></>],
+  ["Who can see my resume?", <>Nobody else on {brand.name}. If this site has an AI model connected, your resume text is sent to that provider to write feedback, and never to anyone else. You can download everything we store or delete the whole account from Settings. <Link href="/privacy" className="prose-link">Privacy policy</Link></>],
 ];
 
-export default function Landing() {
+export default async function Landing() {
+  const reviews = await approvedReviews();
   return (
     <>
       <SiteHeader />
       <main id="main">
         <Climb>
           <div className="px-5 sm:px-8 lg:pl-12 lg:pr-10 xl:pl-[max(3rem,calc((100vw-90rem)/2+3rem))]">
-            <section data-at="0" data-stage="-1" className="flex flex-col justify-center py-12 lg:min-h-[calc(100dvh-67px)] lg:py-16">
+            <section data-section="" data-at="0" data-stage="-1" className="flex flex-col justify-center py-12 lg:min-h-[calc(100dvh-67px)] lg:py-16">
               <h1 className="display text-[clamp(2.75rem,1.4rem+5.4vw,5.75rem)]">Careers are climbed in circles.</h1>
               <p className="mt-7 max-w-[46ch] text-[1.1875rem] text-soft">
                 Fix the resume, close the gaps, find the job, survive the interview. Then you&rsquo;re back at the resume, one floor higher. {brand.name} keeps all of it in one place, with a coach who has read everything.
@@ -162,7 +182,7 @@ export default function Landing() {
               Questions come from the job you&rsquo;re chasing, your weakest skills and lines you wrote on your own resume. Practice mode gives feedback after each answer. Secure mode works like the real thing: full screen, one attempt, a clock that doesn&rsquo;t stop.
             </Step>
 
-            <section data-at="1" data-stage="5" className="flex flex-col justify-center py-16 lg:min-h-dvh lg:py-20">
+            <section data-section="stages" data-at="1" data-stage="5" className="flex flex-col justify-center py-16 lg:min-h-dvh lg:py-20">
               <h2 className="display text-[clamp(2.25rem,1.3rem+3.8vw,4.25rem)]">Same view, one floor up.</h2>
               <p className="mt-6 max-w-[48ch] text-[1.1875rem] text-soft">
                 Close the cycle and your scores are kept. What the interview exposed goes into the next plan, the next resume shows what you learned, and you can see how far you&rsquo;ve climbed since the first time round.
@@ -176,7 +196,10 @@ export default function Landing() {
           </div>
         </Climb>
 
-        <section className="relative z-20 border-t-[3px] border-brass bg-dado text-on-dado">
+        <Ways />
+        <Reviews reviews={reviews} />
+
+        <section id="questions" data-section="questions" className="relative z-20 border-t-[3px] border-brass bg-dado text-on-dado">
           <div className="mx-auto grid max-w-[90rem] gap-x-16 gap-y-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:px-12">
             <h2 className="text-[clamp(1.75rem,1.2rem+2vw,2.75rem)]">Before you sign up</h2>
             <dl className="divide-y divide-on-dado/20">
@@ -190,21 +213,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <footer className="relative z-20 bg-dado-deep text-on-dado-soft">
-        <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm sm:px-8 lg:px-12">
-          <p>
-            {brand.name}, {brand.descriptor.toLowerCase()}
-          </p>
-          <nav className="flex gap-6" aria-label="Footer">
-            <Link href="/privacy" className="underline underline-offset-4 hover:text-on-dado">
-              Your data
-            </Link>
-            <Link href="/sign-in" className="underline underline-offset-4 hover:text-on-dado">
-              Sign in
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

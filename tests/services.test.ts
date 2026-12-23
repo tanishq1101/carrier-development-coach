@@ -13,6 +13,7 @@ import * as portfolio from "@/server/services/portfolio";
 import { take } from "@/server/services/rate-limit";
 import * as profiles from "@/server/services/profile";
 import * as resumes from "@/server/services/resume";
+import * as reviews from "@/server/services/review";
 import * as skills from "@/server/services/skills";
 import { GOOD, WEAK } from "./fixtures/resumes";
 import { addUser, fakeFeeds, freshDb } from "./helpers";
@@ -285,6 +286,43 @@ describe("shared behaviour", () => {
     await add(rahul.id, WEAK);
     await portfolio.draftFromResume(rahul);
     await expect(portfolio.setSlug(rahul.id, slug)).rejects.toThrow(/taken/);
+  });
+});
+
+describe("reviews", () => {
+  const words = { name: "Meera I.", detail: "Frontend Developer", text: "The interview practice showed me which answers had no result in them." };
+  it("takes one only from someone who has scored a resume", async () => {
+    await expect(reviews.saveReview(meera.id, words)).rejects.toThrow(/resume/);
+    await add(meera.id);
+    await reviews.saveReview(meera.id, words);
+    expect(await reviews.myReview(meera.id)).toMatchObject({ name: "Meera I.", approved: false });
+    expect(await reviews.myReview(rahul.id)).toBeNull();
+  });
+  it("shows nothing until it's approved, and hides it again after an edit", async () => {
+    await add(meera.id);
+    await reviews.saveReview(meera.id, words);
+    expect(await reviews.publicReviews()).toEqual([]);
+    await db.update(schema.review).set({ approved: true });
+    const [shown] = await reviews.publicReviews();
+    expect(shown).toMatchObject(words);
+    expect(JSON.stringify(shown)).not.toContain(meera.id);
+    await reviews.saveReview(meera.id, { ...words, text: "Something else entirely, long enough to be accepted here." });
+    expect(await reviews.publicReviews()).toEqual([]);
+  });
+  it("can be withdrawn, is in the export, and goes with the account", async () => {
+    await add(meera.id);
+    await reviews.saveReview(meera.id, words);
+    expect((await account.exportAccount(meera.id)).review).toMatchObject({ text: words.text });
+    await reviews.withdrawReview(rahul.id);
+    expect(await reviews.myReview(meera.id)).not.toBeNull();
+    await reviews.withdrawReview(meera.id);
+    expect(await reviews.myReview(meera.id)).toBeNull();
+    await reviews.saveReview(meera.id, words);
+    await db.delete(schema.user).where(eq(schema.user.id, meera.id));
+    expect(await db.select().from(schema.review)).toEqual([]);
+  });
+  it("refuses text too short to say anything", () => {
+    expect(() => reviews.reviewInput.parse({ ...words, text: "Good app" })).toThrow();
   });
 });
 

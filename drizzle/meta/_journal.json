@@ -15,6 +15,13 @@
       "when": 1798013246869,
       "tag": "0001_marvelous_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798016659759,
+      "tag": "0002_reviews",
+      "breakpoints": true
     }
   ]
 }

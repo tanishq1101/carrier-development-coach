@@ -24,11 +24,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable} data-theme="light" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="en" className={archivo.variable} data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
+        {/* First in the body, not in <head>: Next.js adds its own scripts to <head> while the page is still
+            arriving, and React could then mistake one of them for this one and redraw the whole page. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <a href="#main" className="sr-only z-50 rounded-md bg-ink px-4 py-2 text-wall focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
           Skip to content
         </a>

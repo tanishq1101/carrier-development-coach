@@ -6,10 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CoachChat } from "@/components/coach/chat";
-import { Logo, StageGlyph } from "@/components/stair-glyph";
+import { Loader, Logo, StageGlyph } from "@/components/stair-glyph";
 import { ThemeToggle } from "@/components/theme";
+import { LinkHint } from "@/components/ui/link-hint";
 import { authClient } from "@/lib/auth-client";
-import { brand } from "@/lib/brand";
+import { LEGAL, brand } from "@/lib/brand";
 import { TABS, tabFor, type Tab } from "@/lib/tabs";
 import { STAGES, type StageStatus } from "@/server/engines/cycle";
 import { CommandMenu } from "./command-menu";
@@ -29,7 +30,7 @@ function NavLink({ tab, active, state, onNavigate }: { tab: Tab; active: boolean
       href={tab.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors", active ? "bg-on-dado text-[#10231d]" : "text-on-dado/90 hover:bg-dado-deep")}
+      className={clsx("pressable relative flex min-h-11 items-center gap-3 overflow-hidden rounded-md px-3 text-sm font-medium", active ? "bg-on-dado text-[#10231d]" : "text-on-dado/90 hover:bg-dado-deep")}
     >
       {index >= 0 && <StageGlyph index={index} className={clsx("size-6 shrink-0", active ? "text-[#0e4f41]" : "text-on-dado")} />}
       {Icon && <Icon className={clsx("mx-0.5 size-5 shrink-0", active ? "text-[#0e4f41]" : "text-on-dado-soft")} aria-hidden="true" />}
@@ -38,14 +39,25 @@ function NavLink({ tab, active, state, onNavigate }: { tab: Tab; active: boolean
       {state === "current" && (
         <span className={clsx("rounded-sm px-1.5 py-0.5 text-xs", active ? "bg-brass text-[#10231d]" : "bg-brass text-[#10231d]")}>Now</span>
       )}
+      <LinkHint />
     </Link>
   );
 }
 
-function signOut() {
-  // A full load, so nothing from the account stays in memory on a shared computer.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  void authClient.signOut().finally(() => window.location.assign("/"));
+function SignOut({ className, label }: { className: string; label?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const leave = () => {
+    setBusy(true);
+    // A full load, so nothing from the account stays in memory on a shared computer.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    void authClient.signOut().finally(() => window.location.assign("/"));
+  };
+  return (
+    <button type="button" onClick={leave} disabled={busy} aria-busy={busy || undefined} aria-label="Sign out" title="Sign out" className={className}>
+      {busy ? <Loader className="size-4.5" /> : <LogOut className="size-4.5" aria-hidden="true" />}
+      {label && (busy ? "Signing out" : "Sign out")}
+    </button>
+  );
 }
 
 export function PortalShell({ user, cycle, children }: Props) {
@@ -114,9 +126,7 @@ export function PortalShell({ user, cycle, children }: Props) {
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-on-dado-soft">{user.email}</p>
           </div>
-          <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out" className="grid size-10 place-items-center rounded-md hover:bg-dado-deep">
-            <LogOut className="size-4.5" aria-hidden="true" />
-          </button>
+          <SignOut className="grid size-10 place-items-center rounded-md hover:bg-dado-deep" />
         </div>
       </aside>
 
@@ -147,18 +157,26 @@ export function PortalShell({ user, cycle, children }: Props) {
             </button>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[76rem] grow px-4 pb-28 pt-8 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
+        <main id="main" className="mx-auto w-full max-w-[76rem] grow px-4 pb-10 pt-8 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
           {children}
         </main>
+        <footer className="mx-auto flex w-full max-w-[76rem] flex-wrap gap-x-5 gap-y-1 px-4 pb-24 text-xs text-soft sm:px-6 lg:px-10 lg:pb-6">
+          {LEGAL.map((l) => (
+            <Link key={l.href} href={l.href} className="underline-offset-4 hover:underline">
+              {l.label}
+            </Link>
+          ))}
+        </footer>
       </div>
 
       <nav aria-label="Stages" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {STAGE_TABS.map((t) => {
           const active = tab.id === t.id;
           return (
-            <Link key={t.id} href={t.href} aria-current={active ? "page" : undefined} className={clsx("flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs", active ? "font-semibold text-ink" : "text-soft")}>
+            <Link key={t.id} href={t.href} aria-current={active ? "page" : undefined} className={clsx("pressable relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs", active ? "font-semibold text-ink" : "text-soft")}>
               <StageGlyph index={STAGES.indexOf(t.stage!)} className="size-6 text-dado dark:text-on-dado-soft" />
               {t.label}
+              <LinkHint />
             </Link>
           );
         })}
@@ -168,15 +186,12 @@ export function PortalShell({ user, cycle, children }: Props) {
         {nav(() => setMenu(false))}
         <div className="mt-6 flex items-center justify-between border-t border-on-dado/20 pt-4">
           <ThemeToggle className="grid size-11 place-items-center rounded-md hover:bg-dado-deep" />
-          <button type="button" onClick={signOut} className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold hover:bg-dado-deep">
-            <LogOut className="size-4.5" aria-hidden="true" />
-            Sign out
-          </button>
+          <SignOut label className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold hover:bg-dado-deep" />
         </div>
       </MobileMenu>
 
       {coachOpen && (
-        <aside id="coach" ref={drawer} aria-label="Coach" className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col border-l border-line bg-surface shadow-[-12px_0_40px_-20px_rgb(8_21_17/0.5)] sm:left-auto sm:top-0 sm:w-[26rem]">
+        <aside id="coach" ref={drawer} aria-label="Coach" className="fixed inset-x-0 bottom-0 top-14 z-40 flex animate-drawer flex-col border-l border-line bg-surface shadow-[-12px_0_40px_-20px_rgb(8_21_17/0.5)] sm:left-auto sm:top-0 sm:w-[26rem]">
           <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 sm:px-5">
             <h2 className="text-[1.125rem]">Coach</h2>
             <button type="button" onClick={() => setCoach(false)} aria-label="Close coach" className="grid size-10 place-items-center rounded-md hover:bg-sunk">
@@ -198,7 +213,7 @@ function MobileMenu({ open, onClose, children }: { open: boolean; onClose: () =>
     else ref.current?.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()} aria-label="Menu" className="ml-auto h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto bg-dado p-4 text-on-dado">
+    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()} aria-label="Menu" className="ml-auto h-dvh [--from:100%_0] max-h-none w-72 max-w-[85vw] overflow-y-auto bg-dado p-4 text-on-dado">
       <div className="mb-4 flex justify-end">
         <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-11 place-items-center rounded-md hover:bg-dado-deep">
           <X className="size-5" aria-hidden="true" />

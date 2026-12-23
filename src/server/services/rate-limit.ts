@@ -8,6 +8,7 @@ const LIMITS = {
   coach: [40, 3600],
   jobs: [60, 3600],
   interview: [15, 3600],
+  review: [10, 3600],
 } as const;
 
 /** Counts one use of a key. One statement, so parallel requests can't slip past, and it holds across servers. */
