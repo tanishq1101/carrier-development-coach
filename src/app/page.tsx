@@ -23,7 +23,7 @@ function Step({ index, name, title, children, example }: { index: number; name: 
 }
 
 const Example = ({ children }: { children: ReactNode }) => (
-  <figure className="rounded-lg border border-line bg-surface">
+  <figure className="rounded-lg border border-line/70 bg-surface shadow-panel">
     <div className="p-4 sm:p-5">{children}</div>
     <figcaption className="border-t border-line px-4 py-2 text-xs text-soft sm:px-5">Example with made-up data</figcaption>
   </figure>

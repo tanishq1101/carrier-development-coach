@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Check, LogOut, Menu, MessageSquareText, Search, X } from "lucide-react";
+import { BriefcaseBusiness, Check, LayoutDashboard, LogOut, Menu, MessageSquareText, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -14,12 +14,15 @@ import { TABS, tabFor, type Tab } from "@/lib/tabs";
 import { STAGES, type StageStatus } from "@/server/engines/cycle";
 import { CommandMenu } from "./command-menu";
 
+const ICONS: Partial<Record<Tab["id"], typeof Settings>> = { overview: LayoutDashboard, coach: MessageSquareText, portfolio: BriefcaseBusiness, settings: Settings };
+
 type Props = { user: { name: string; email: string }; cycle: { number: number; stages: StageStatus[] }; children: ReactNode };
 
 const STAGE_TABS = TABS.filter((t) => t.stage);
 const OTHER_TABS = TABS.filter((t) => !t.stage && t.id !== "overview");
 
 function NavLink({ tab, active, state, onNavigate }: { tab: Tab; active: boolean; state?: StageStatus["state"]; onNavigate?: () => void }) {
+  const Icon = ICONS[tab.id];
   const index = tab.stage ? STAGES.indexOf(tab.stage) : -1;
   return (
     <Link
@@ -29,6 +32,7 @@ function NavLink({ tab, active, state, onNavigate }: { tab: Tab; active: boolean
       className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors", active ? "bg-on-dado text-[#10231d]" : "text-on-dado/90 hover:bg-dado-deep")}
     >
       {index >= 0 && <StageGlyph index={index} className={clsx("size-6 shrink-0", active ? "text-[#0e4f41]" : "text-on-dado")} />}
+      {Icon && <Icon className={clsx("mx-0.5 size-5 shrink-0", active ? "text-[#0e4f41]" : "text-on-dado-soft")} aria-hidden="true" />}
       <span className="grow">{tab.label}</span>
       {state === "done" && <Check className="size-4 shrink-0" aria-label="Done this cycle" />}
       {state === "current" && (
@@ -99,7 +103,7 @@ export function PortalShell({ user, cycle, children }: Props) {
   const coachOpen = coach && tab.id !== "coach";
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r-[3px] border-brass bg-dado px-3 py-5 text-on-dado lg:flex">
+      <aside className="sticky top-0 isolate hidden h-dvh flex-col overflow-y-auto border-r-[3px] border-brass bg-[linear-gradient(180deg,var(--dado),var(--banner))] px-3 py-5 text-on-dado lg:flex">
         <Link href="/dashboard" className="mb-7 flex items-center gap-2.5 px-3 text-[1.25rem] font-bold tracking-tight [font-stretch:118%]">
           <Logo className="size-8" />
           {brand.name}

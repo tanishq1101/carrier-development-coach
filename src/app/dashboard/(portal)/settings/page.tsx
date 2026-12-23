@@ -2,11 +2,13 @@ import { CheckCircle2, CircleDashed, Download } from "lucide-react";
 import type { Metadata } from "next";
 import { ProfileForm } from "@/components/profile-form";
 import { DeleteAccount, PasswordForm } from "@/components/settings/account";
+import { TestKey } from "@/components/settings/test-key";
 import { PageHead, Panel } from "@/components/ui/primitives";
 import { aiEnabled, aiProvider } from "@/server/ai";
 import { requireUser } from "@/server/auth/session";
 import { hasPassword } from "@/server/services/account";
 import { getProfile } from "@/server/services/profile";
+import { testAi } from "./actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -28,10 +30,11 @@ export default async function SettingsPage() {
               <span>
                 <span className="block font-semibold">{ai ? `Connected to ${aiProvider()?.label}` : "Not connected"}</span>
                 <span className="text-soft">
-                  {ai ? "Used for resume reviews, tailored questions, interview marking, cover letters and the coach. If it stops answering, the built-in versions take over." : "Everything works with built-in rules. The site's owner can add a key in the server settings to turn on AI feedback."}
+                  {ai ? "Used for resume reviews, tailored questions, interview marking, cover letters and the coach. If it stops answering, the built-in versions take over." : "Everything works with built-in rules. The site's owner can turn on AI feedback by adding GEMINI_API_KEY to the server settings and redeploying."}
                 </span>
               </span>
             </p>
+            {ai && <TestKey action={testAi} />}
           </Panel>
         </div>
         <div className="grid gap-6">

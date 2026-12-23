@@ -25,10 +25,12 @@ Everything works without one, using built-in rules. A key adds written resume re
 Put one line in `.env.local`, then restart:
 
 ```bash
-GROQ_API_KEY=your-key
+GEMINI_API_KEY=your-key
 ```
 
-`ANTHROPIC_API_KEY` works the same way. OpenAI and other providers need a model name too: see `.env.example`. Settings shows which model is connected, and each result says whether it came from a model or from rules. If the model fails, the built-in result is used.
+Then open Settings and press **Test the key**. On Gemini's free plan Google may use what is sent to improve its products, and that includes resumes, so use a paid key once other people sign up.
+
+`GROQ_API_KEY` and `ANTHROPIC_API_KEY` work the same way. OpenAI and other providers need a model name too: see `.env.example`. Settings shows which model is connected, and each result says whether it came from a model or from rules. If the model fails, the built-in result is used.
 
 Claude's default model here requires 30-day data retention on your Anthropic account. Set `AI_MODEL` to use a different one.
 
@@ -48,9 +50,12 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 
 ## Deploy to Vercel
 
-1. Create a Postgres database (Neon and Supabase both have free tiers).
-2. Import this repository and set `DATABASE_URL` and `AUTH_SECRET`.
-3. Deploy. The build applies database migrations before it compiles.
+1. Import this repository, or open the project if it exists.
+2. Under **Storage**, add **Neon** and connect it to the project. That sets `DATABASE_URL` for you.
+3. Under **Settings > Environment Variables**, add `GEMINI_API_KEY`.
+4. Redeploy. The build creates the tables, and the key that signs sessions is made on first use.
+
+Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. Setting `AUTH_SECRET` is optional.
 
 On any other host, run `npm run db:migrate && npm run build && npm start`, set `APP_URL`, and put it behind a proxy that sets `x-forwarded-for`, because sign-in limits count by address.
 

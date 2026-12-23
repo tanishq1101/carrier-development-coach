@@ -11,13 +11,13 @@ import { STAGES, type CycleView } from "@/server/engines/cycle";
 export function Readiness({ view, last }: { view: CycleView; last: CycleView["parts"] | null }) {
   const reach = (v: number) => 20 + (28 * v) / 100;
   return (
-    <div className="grid items-center gap-8 sm:grid-cols-[minmax(0,15rem)_1fr]">
-      <figure className="mx-auto w-full max-w-60 text-center">
+    <div className="grid items-start gap-8 sm:grid-cols-[minmax(0,15rem)_1fr]">
+      <figure className="mx-auto w-full max-w-60 text-center sm:pt-4">
         <svg viewBox="0 0 100 100" className="w-full" aria-hidden="true">
           {STAGES.map((s, i) => (
             <g key={s}>
               <path d={treadPath(i, 17, LOGO_RADII[4])} fill="var(--sunk)" />
-              {view.parts[s] !== null && <path d={treadPath(i, 17, reach(view.parts[s]))} fill={view.current === s ? "var(--brass)" : "var(--link)"} />}
+              {view.parts[s] !== null && <path d={treadPath(i, 17, reach(view.parts[s]))} fill={view.current === s ? "var(--brass)" : "var(--good)"} />}
             </g>
           ))}
           <text x="50" y="50.5" textAnchor="middle" dominantBaseline="central" fontSize="14" fontWeight="700" fill="var(--ink)">
@@ -48,7 +48,7 @@ export function Readiness({ view, last }: { view: CycleView; last: CycleView["pa
                     )}
                   </span>
                 </span>
-                <Meter value={value ?? 0} label={tab.label} className="my-1.5" />
+                <Meter value={value ?? 0} label={tab.label} graded className="my-1.5" />
                 <span className="text-xs text-soft">{s.note}</span>
               </Link>
             </li>

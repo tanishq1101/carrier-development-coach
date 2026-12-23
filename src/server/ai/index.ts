@@ -12,7 +12,7 @@ import { env } from "../env";
  */
 
 type Provider = {
-  id: "groq" | "anthropic" | "openai" | "custom";
+  id: "gemini" | "groq" | "anthropic" | "openai" | "custom";
   label: string;
   model: string;
   key: string;
@@ -27,7 +27,9 @@ export function aiProvider(): Provider | null {
   const custom = env.AI_BASE_URL && env.AI_API_KEY && env.AI_MODEL;
   const pick =
     env.AI_PROVIDER ??
-    (env.GROQ_API_KEY
+    (env.GEMINI_API_KEY
+      ? "gemini"
+      : env.GROQ_API_KEY
       ? "groq"
       : env.ANTHROPIC_API_KEY
         ? "anthropic"
@@ -38,6 +40,15 @@ export function aiProvider(): Provider | null {
             : undefined);
 
   switch (pick) {
+    case "gemini":
+      if (!env.GEMINI_API_KEY) return null;
+      return {
+        id: "gemini",
+        label: "Google Gemini",
+        key: env.GEMINI_API_KEY,
+        model: env.AI_MODEL ?? "gemini-helium",
+        baseUrl: env.AI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai",
+      };
     case "groq":
       if (!env.GROQ_API_KEY) return null;
       return {
@@ -113,6 +124,27 @@ const FALLBACK = {
   fallbacks: "default" as const,
 };
 
+class ProviderError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+    label: string,
+  ) {
+    super(`${label} answered ${status}${detail ? `: ${detail}` : ""}`);
+  }
+}
+
+/** The provider's own sentence about what went wrong. Google wraps its error in a list. */
+async function errorDetail(res: Response) {
+  try {
+    const body = await res.json();
+    const message = (Array.isArray(body) ? body[0] : body)?.error?.message;
+    return typeof message === "string" ? message.split("\n")[0].slice(0, 200) : "";
+  } catch {
+    return "";
+  }
+}
+
 async function completeCompatible(
   p: Provider,
   body: Record<string, unknown>,
@@ -120,10 +152,11 @@ async function completeCompatible(
   const res = await fetch(`${p.baseUrl!.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${p.key}`, "content-type": "application/json" },
-    body: JSON.stringify({ model: p.model, ...body }),
+    // Gemini 3 and later always think first. Low keeps replies quick, and matches what Claude is asked for.
+    body: JSON.stringify({ model: p.model, ...(p.id === "gemini" && { reasoning_effort: "low" }), ...body }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`${p.label} answered ${res.status}`);
+  if (!res.ok) throw new ProviderError(res.status, await errorDetail(res), p.label);
   return res;
 }
 
@@ -174,6 +207,26 @@ export async function generateJson<T extends z.ZodType>(opts: {
     }
   }
   return null;
+}
+
+/** One small request, so whoever set the key can find out whether it works and, if not, why. */
+export async function testProvider(): Promise<{ ok: boolean; message: string }> {
+  const p = aiProvider();
+  if (!p) return { ok: false, message: "No AI key is set." };
+  try {
+    if (p.id === "anthropic") await anthropic(p).messages.create({ model: p.model, max_tokens: 1024, messages: [{ role: "user", content: "Reply with OK." }] });
+    else await completeCompatible(p, { messages: [{ role: "user", content: "Reply with OK." }] });
+    return { ok: true, message: `${p.label} answered. AI feedback is on.` };
+  } catch (err) {
+    const status = err instanceof ProviderError || err instanceof Anthropic.APIError ? err.status : undefined;
+    const detail = err instanceof ProviderError ? err.detail : "";
+    console.warn(`[ai] ${p.id} test failed:`, err instanceof Error ? err.message : err);
+    if (status === 401 || status === 403 || (status === 400 && /api key/i.test(detail))) return { ok: false, message: `${p.label} rejected the key. Check it was copied in full, then redeploy.` };
+    if (status === 429) return { ok: false, message: `The key works, but ${p.label}'s limit is used up for now. Built-in feedback is used until it resets.` };
+    if (status === 404) return { ok: false, message: `${p.label} has no model called ${p.model}. Change AI_MODEL or remove it.` };
+    if (status) return { ok: false, message: `${p.label} answered with error ${status}. Try again in a few minutes.` };
+    return { ok: false, message: `${p.label} didn't answer. Try again in a few minutes.` };
+  }
 }
 
 /** Streams plain text. Throws if the provider can't be reached, so the caller can fall back. */

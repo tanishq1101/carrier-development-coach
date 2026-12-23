@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sessionSecret } from "@/server/auth";
 import { schema, type Db } from "@/server/db";
 import * as account from "@/server/services/account";
 import * as coach from "@/server/services/coach";
@@ -37,6 +38,15 @@ async function runInterview(userId: string, over: Partial<Parameters<typeof inte
   await interviews.finishInterview(userId, id, seat);
   return id;
 }
+
+describe("the key that signs sessions", () => {
+  it("is made once and then stays the same, even when two servers start together", async () => {
+    const [a, b] = await Promise.all([sessionSecret(db), sessionSecret(db)]);
+    expect(a).toBe(b);
+    expect(Buffer.from(a, "base64")).toHaveLength(32);
+    expect(await sessionSecret(db)).toBe(a);
+  });
+});
 
 describe("the full cycle", () => {
   it("runs from resume to interview, closes, and starts the next one", async () => {

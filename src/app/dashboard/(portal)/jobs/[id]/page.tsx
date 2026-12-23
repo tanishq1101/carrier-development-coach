@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { rematch } from "../actions";
 import { CoverLetter, Notes, RemoveJob, StatusSelect } from "@/components/jobs/controls";
 import { ActButton } from "@/components/ui/act-button";
-import { BandIcon, Meter } from "@/components/ui/charts";
+import { BandIcon, Meter, ScoreDial } from "@/components/ui/charts";
 import { ButtonLink, PageHead, Panel } from "@/components/ui/primitives";
 import { day } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
@@ -32,7 +32,7 @@ export default async function JobPage({ params }: PageProps<"/dashboard/jobs/[id
         Back to tracker
       </Link>
       <div className="mt-3" />
-      <PageHead title={job.title} action={<StatusSelect id={job.id} status={job.status} title={job.title} />}>
+      <PageHead art="jobs" title={job.title} action={<StatusSelect id={job.id} status={job.status} title={job.title} />}>
         {[job.company, job.location, job.salary, job.appliedAt ? `applied ${day(job.appliedAt)}` : `saved ${day(job.createdAt)}`].filter(Boolean).join(", ")}
       </PageHead>
       <div className="mb-6 flex flex-wrap gap-2">
@@ -54,11 +54,8 @@ export default async function JobPage({ params }: PageProps<"/dashboard/jobs/[id
             <>
               <Panel>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  <p className="display tabular text-[4rem]">
-                    {m.score}
-                    <span className="text-[1.25rem] font-normal tracking-normal text-soft">% fit</span>
-                  </p>
-                  <p className="flex items-center gap-2 font-semibold">
+                  <ScoreDial score={m.score} label="Fit" unit="% fit" tone={m.score >= 75 ? "good" : m.score >= 40 ? "warn" : "bad"} className="size-36" />
+                  <p className="flex items-center gap-2 text-[1.25rem] font-semibold">
                     <BandIcon score={m.score >= 75 ? 90 : m.score >= 40 ? 60 : 20} className="size-5" />
                     {m.verdict}
                   </p>
@@ -72,7 +69,7 @@ export default async function JobPage({ params }: PageProps<"/dashboard/jobs/[id
                         </span>
                         <span className="tabular font-semibold">{d.score}</span>
                       </div>
-                      <Meter value={d.score} label={d.label} className="my-1.5" />
+                      <Meter value={d.score} label={d.label} graded className="my-1.5" />
                       <p className="text-xs text-soft">{d.note}</p>
                     </li>
                   ))}

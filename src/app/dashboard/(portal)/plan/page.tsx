@@ -25,7 +25,7 @@ export default async function PlanPage() {
 
   return (
     <>
-      <PageHead title="Plan" action={<ButtonLink href="/dashboard/jobs" tone="plain">Next: find jobs</ButtonLink>}>
+      <PageHead art="plan" title="Plan" action={<ButtonLink href="/dashboard/jobs" tone="plain">Next: find jobs</ButtonLink>}>
         {open.length
           ? `${plural(open.length, "task")}, about ${plural(hours, "hour")}. At ${profile.hoursPerWeek} hours a week that's ${plural(Math.max(1, Math.ceil(hours / profile.hoursPerWeek)), "week")}.`
           : "Fixes and learning from every other tab end up here, in order."}

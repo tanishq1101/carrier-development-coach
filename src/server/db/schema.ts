@@ -380,6 +380,12 @@ export const rateLimit = pgTable("rate_limit", {
   resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
 
+/** Values the server makes for itself on first use, such as the key that signs sessions. */
+export const serverSecret = pgTable("server_secret", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+});
+
 export const interviewRelations = relations(interview, ({ many }) => ({
   questions: many(interviewQuestion),
   events: many(integrityEvent),

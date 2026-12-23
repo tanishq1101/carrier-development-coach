@@ -4,7 +4,7 @@ import { aiReview, removeResume } from "./actions";
 import { AddResume } from "@/components/resume/add-resume";
 import { RemoveButton } from "@/components/ui/remove-button";
 import { ActButton } from "@/components/ui/act-button";
-import { BandIcon, History, Meter } from "@/components/ui/charts";
+import { BandIcon, History, Meter, ScoreDial } from "@/components/ui/charts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ButtonLink, Chip, PageHead, Panel } from "@/components/ui/primitives";
 import { SourceNote } from "@/components/ui/source-note";
@@ -33,7 +33,7 @@ export default async function ResumePage() {
   if (!row)
     return (
       <>
-        <PageHead title="Resume">Ten checks, a score out of 100, and the exact line behind every point you lose.</PageHead>
+        <PageHead art="resume" title="Resume">Ten checks, a score out of 100, and the exact line behind every point you lose.</PageHead>
         <AddResume first />
       </>
     );
@@ -48,6 +48,7 @@ export default async function ResumePage() {
   return (
     <>
       <PageHead
+        art="resume"
         title="Resume"
         action={
           <ButtonLink href="/dashboard/skills" tone="plain">
@@ -62,12 +63,9 @@ export default async function ResumePage() {
         <div className="grid gap-6">
           <Panel>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <p className="display tabular text-[4.5rem]">
-                {ats.score}
-                <span className="text-[1.25rem] font-normal tracking-normal text-soft"> / 100</span>
-              </p>
+              <ScoreDial score={ats.score} label="Resume score" unit="out of 100" tone={{ Pass: "good", Risk: "warn", Reject: "bad" }[ats.verdict] as "good" | "warn" | "bad"} className="size-36" />
               <div className="max-w-[44ch]">
-                <p className="flex items-center gap-2 font-semibold">
+                <p className="flex items-center gap-2 text-[1.25rem] font-semibold">
                   <BandIcon score={ats.verdict === "Pass" ? 90 : ats.verdict === "Risk" ? 60 : 20} className="size-5" />
                   {{ Pass: "Likely to pass", Risk: "At risk", Reject: "Likely to be rejected" }[ats.verdict]}
                 </p>
@@ -92,7 +90,7 @@ export default async function ResumePage() {
                               {c.points} of {c.max}
                             </span>
                           </div>
-                          <Meter value={c.points} max={c.max} label={c.label} className="my-1.5" />
+                          <Meter value={c.points} max={c.max} label={c.label} graded className="my-1.5" />
                           <p className="text-xs text-soft">{c.summary}</p>
                         </li>
                       ))}

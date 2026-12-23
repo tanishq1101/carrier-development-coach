@@ -456,7 +456,7 @@ export function Room({ id, role, company, secure, total, minutes }: Props) {
                         <span className="font-medium">{DIMENSIONS[k]}</span>
                         <span className="tabular">{Math.round(v * 10) / 10} of 10</span>
                       </p>
-                      <Meter value={v} max={10} label={DIMENSIONS[k]} className="mt-1.5" />
+                      <Meter value={v} max={10} label={DIMENSIONS[k]} graded className="mt-1.5" />
                     </div>
                   ))}
                 </div>

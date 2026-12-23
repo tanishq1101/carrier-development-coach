@@ -18,10 +18,11 @@ const schema = z.object({
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
 
-  AI_PROVIDER: z.preprocess(blank, z.enum(["groq", "anthropic", "openai", "custom"]).optional()),
+  AI_PROVIDER: z.preprocess(blank, z.enum(["gemini", "groq", "anthropic", "openai", "custom"]).optional()),
   AI_MODEL: optional,
   AI_BASE_URL: optional,
   AI_API_KEY: optional,
+  GEMINI_API_KEY: optional,
   GROQ_API_KEY: optional,
   ANTHROPIC_API_KEY: optional,
   OPENAI_API_KEY: optional,
@@ -33,7 +34,13 @@ const schema = z.object({
   EMAIL_FROM: optional,
 });
 
-const parsed = schema.parse(process.env);
+/** Other names the same setting goes by: Vercel's database integrations and Google's own docs differ. */
+const first = (...names: string[]) => names.map((n) => process.env[n]).find((v) => v?.trim());
+const parsed = schema.parse({
+  ...process.env,
+  DATABASE_URL: first("DATABASE_URL", "POSTGRES_URL"),
+  GEMINI_API_KEY: first("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"),
+});
 
 export const env = {
   ...parsed,

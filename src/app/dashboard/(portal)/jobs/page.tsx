@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AddJobForm, SaveButton, StatusSelect } from "@/components/jobs/controls";
 import { RoleInput } from "@/components/profile-form";
-import { BandIcon } from "@/components/ui/charts";
+import { BandIcon, ScoreDial } from "@/components/ui/charts";
 import { Button, ButtonLink, Chip, Empty, PageHead, Panel, inputStyle } from "@/components/ui/primitives";
 import { ago, plural } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/job-status";
@@ -36,7 +36,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/dashboard/j
 
   return (
     <>
-      <PageHead title="Jobs">Live listings sorted by how well you fit, and a tracker for the ones you go after.</PageHead>
+      <PageHead art="jobs" title="Jobs">Live listings sorted by how well you fit, and a tracker for the ones you go after.</PageHead>
       <nav aria-label="Jobs views" className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
         {VIEWS.map((v) => (
           <Link key={v.id} href={v.href} aria-current={view === v.id ? "page" : undefined} className={clsx("-mb-px min-h-11 whitespace-nowrap border-b-[3px] px-3 py-2.5 text-sm font-semibold", view === v.id ? "border-brass" : "border-transparent text-soft hover:text-ink")}>
@@ -147,14 +147,14 @@ async function Results({ userId, query, country, remoteOnly }: { userId: string;
               to see how well you fit each one.
             </p>
           )}
-          <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-lg border border-line/70 bg-surface shadow-panel">
             {found.listings.map((l) => (
-              <li key={l.id} className="grid gap-x-5 gap-y-3 p-5 sm:grid-cols-[3.5rem_1fr_auto]">
-                <div className="flex items-center gap-2 sm:block">
+              <li key={l.id} className="grid gap-x-5 gap-y-3 p-5 sm:grid-cols-[5rem_1fr_auto]">
+                <div className="flex items-center gap-3 sm:block sm:text-center">
                   {l.score !== null && (
                     <>
-                      <p className="tabular text-[1.625rem] font-bold leading-none">{l.score}</p>
-                      <p className="flex items-center gap-1 text-xs text-soft sm:mt-1.5">
+                      <ScoreDial score={l.score} label="Fit" tone={l.score >= 75 ? "good" : l.score >= 40 ? "warn" : "bad"} className="size-16 sm:mx-auto" />
+                      <p className="flex items-center gap-1 text-xs text-soft sm:mt-0.5 sm:justify-center">
                         <BandIcon score={l.score >= 75 ? 90 : l.score >= 40 ? 60 : 20} className="size-3.5" />
                         <span className="sm:leading-tight">{l.verdict}</span>
                       </p>

@@ -1,19 +1,26 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 import { brand } from "@/lib/brand";
-import { getDb, schema } from "../db";
+import { getDb, schema, type Db } from "../db";
 import { env } from "../env";
 import { take } from "../services/rate-limit";
 import { emailEnabled, sendEmail } from "../services/email";
 
-function secret() {
+/**
+ * Signs sessions. AUTH_SECRET wins when it's set. Otherwise one is made on first use and kept in the
+ * database, next to the sessions it protects, so a new deployment has one thing fewer to set up.
+ */
+export async function sessionSecret(db: Db) {
   if (env.AUTH_SECRET) return env.AUTH_SECRET;
-  if (env.isProduction && !env.isBuild && !env.ALLOW_EMBEDDED_DB) {
-    throw new Error("AUTH_SECRET is not set. Generate one with: openssl rand -base64 32");
-  }
-  return "development-only-secret-do-not-deploy-0000";
+  const t = schema.serverSecret;
+  // Two servers can start at once. The first write wins and both read it back.
+  await db.insert(t).values({ name: "auth", value: randomBytes(32).toString("base64") }).onConflictDoNothing();
+  const [row] = await db.select().from(t).where(eq(t.name, "auth"));
+  return row.value;
 }
 
 /** Which addresses sign-in accepts. APP_URL when set, else the ones Vercel gives this deployment, else this machine. */
@@ -30,7 +37,7 @@ async function build() {
   return betterAuth({
     appName: brand.name,
     baseURL: baseURL(),
-    secret: secret(),
+    secret: await sessionSecret(db),
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,

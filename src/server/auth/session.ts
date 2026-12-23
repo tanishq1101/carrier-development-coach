@@ -6,8 +6,10 @@ import { getAuth } from ".";
 
 /** The signed-in user for this request, or null. Checked against the database, once per request. */
 export const currentUser = cache(async () => {
+  // Headers first: that tells the build this page depends on the visitor, before a database is needed.
+  const sent = await headers();
   const auth = await getAuth();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({ headers: sent });
   return session?.user ?? null;
 });
 

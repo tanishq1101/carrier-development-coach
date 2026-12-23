@@ -12,7 +12,7 @@ export function ClearChat() {
     window.location.reload();
   };
   return (
-    <ConfirmButton label="Delete conversation" title="Delete the whole conversation?" confirm="Delete" onConfirm={clear}>
+    <ConfirmButton size="md" tone="plain" label="Delete conversation" title="Delete the whole conversation?" confirm="Delete" onConfirm={clear}>
       The coach still knows your results. Only the messages go.
     </ConfirmButton>
   );

@@ -1,6 +1,13 @@
 import clsx from "clsx";
+import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import interview from "@/assets/stairs-interview.webp";
+import jobs from "@/assets/stairs-jobs.webp";
+import overview from "@/assets/stairs-overview.webp";
+import plan from "@/assets/stairs-plan.webp";
+import resume from "@/assets/stairs-resume.webp";
+import skills from "@/assets/stairs-skills.webp";
 
 type Tone = "primary" | "brass" | "plain" | "quiet" | "danger";
 const tone: Record<Tone, string> = {
@@ -23,22 +30,39 @@ export function ButtonLink({ tone: t = "primary", size: s = "md", className, ...
   return <Link className={clsx(base, tone[t], size[s], className)} {...props} />;
 }
 
-export function PageHead({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+const ART = { overview, resume, skills, plan, jobs, interview };
+
+/** The staircase, fading into whatever green sits to its left. The stage's own treads are the lit ones. */
+export function StairArt({ art, priority }: { art: keyof typeof ART; priority?: boolean }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="max-w-[62ch]">
-        <h1 className="text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)]">{title}</h1>
-        {children && <p className="mt-2 text-soft">{children}</p>}
+    <div className="absolute inset-y-0 right-0 w-full sm:w-3/4 lg:w-3/5" aria-hidden="true">
+      <Image src={ART[art]} alt="" fill unoptimized priority={priority} className="object-cover object-[100%_62%]" />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--banner)_4%,color-mix(in_srgb,var(--banner)_72%,transparent)_34%,transparent_68%)] max-sm:bg-[color-mix(in_srgb,var(--banner)_80%,transparent)]" />
+    </div>
+  );
+}
+
+/** Every tab opens with this. `below` is a second row inside the same banner. */
+export function PageHead({ title, children, action, art = "overview", below }: { title: string; children?: ReactNode; action?: ReactNode; art?: keyof typeof ART; below?: ReactNode }) {
+  return (
+    <header className="relative isolate mb-6 overflow-hidden rounded-lg bg-banner text-on-dado shadow-panel">
+      <StairArt art={art} priority />
+      <div className="relative flex min-h-44 flex-col items-start justify-end gap-5 p-6 sm:p-8">
+        <div className="max-w-[56ch] sm:max-w-[min(56ch,62%)]">
+          <h1 className="text-[clamp(1.75rem,1.3rem+1.6vw,2.625rem)]">{title}</h1>
+          {children && <p className="mt-2.5 text-on-dado/90">{children}</p>}
+        </div>
+        {action && <div className="text-ink">{action}</div>}
       </div>
-      {action}
+      {below}
     </header>
   );
 }
 
-/** A block with a heading. Deliberately no shadow: panels are separated by the wall colour. */
+/** A block with a heading. */
 export function Panel({ title, note, action, children, className, id }: { title?: ReactNode; note?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={clsx("rounded-lg border border-line bg-surface p-5 sm:p-6", className)}>
+    <section id={id} className={clsx("rounded-lg border border-line/70 bg-surface p-5 shadow-panel sm:p-6", className)}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div>

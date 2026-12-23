@@ -33,7 +33,7 @@ export default async function SkillsPage() {
   if (!resume)
     return (
       <>
-        <PageHead title="Skills">Each skill a role needs, checked against what your resume shows you doing.</PageHead>
+        <PageHead art="skills" title="Skills">Each skill a role needs, checked against what your resume shows you doing.</PageHead>
         <Empty title="Add your resume first" action={<ButtonLink href="/dashboard/resume">Add resume</ButtonLink>}>
           The comparison reads your real work, so it needs something to read.
         </Empty>
@@ -42,7 +42,7 @@ export default async function SkillsPage() {
   if (!check)
     return (
       <>
-        <PageHead title="Skills">Each skill a role needs, checked against what your resume shows you doing and how often live job ads ask for it.</PageHead>
+        <PageHead art="skills" title="Skills">Each skill a role needs, checked against what your resume shows you doing and how often live job ads ask for it.</PageHead>
         <Panel className="max-w-2xl">
           <CheckForm role={profile.targetRole} again={false} />
         </Panel>
@@ -81,7 +81,7 @@ export default async function SkillsPage() {
 
   return (
     <>
-      <PageHead title={`You fit ${report.role} at ${report.score}%`} action={<ButtonLink href="/dashboard/plan" tone="plain">Next: open your plan</ButtonLink>}>
+      <PageHead art="skills" title={`You fit ${report.role} at ${report.score}%`} action={<ButtonLink href="/dashboard/plan" tone="plain">Next: open your plan</ButtonLink>}>
         {report.counts.proven} proven, {report.counts.listed} only claimed, {report.counts.missing} missing. Checked {ago(check.createdAt)}.
       </PageHead>
       {stale && (

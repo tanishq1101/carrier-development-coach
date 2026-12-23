@@ -15,7 +15,7 @@ export function TryLine() {
         e.preventDefault();
         if (text.trim()) setResult(reviewBullet(text.trim()));
       }}
-      className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+      className="rounded-lg border border-line/70 bg-surface p-4 shadow-panel sm:p-5"
     >
       <label htmlFor="try-line" className="block text-sm font-semibold">
         Try it on one line of your resume

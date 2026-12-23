@@ -72,15 +72,17 @@ export function Climb({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={root} className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
-      <div className="sticky top-[67px] z-10 h-[38svh] self-start overflow-hidden bg-wall lg:order-2 lg:h-[calc(100dvh-67px)]" aria-hidden="true">
-        <div className={`absolute inset-0 grid place-items-center transition-opacity duration-700 ${state === "ready" ? "opacity-0" : "opacity-100"}`}>
+    <div ref={root} className="lg:grid lg:grid-cols-1">
+      <div className="sticky top-[67px] z-10 h-[38svh] self-start overflow-hidden bg-wall lg:z-0 lg:col-start-1 lg:row-start-1 lg:h-[calc(100dvh-67px)]" aria-hidden="true">
+        <div className={`absolute inset-0 grid place-items-center transition-opacity lg:left-1/2 duration-700 ${state === "ready" ? "opacity-0" : "opacity-100"}`}>
           <Logo className={`w-[min(70%,26rem)] text-dado dark:text-on-dado-soft ${state === "loading" ? "opacity-15" : ""}`} />
         </div>
         <canvas ref={canvas} className={`absolute inset-0 size-full transition-opacity duration-700 ${state === "ready" ? "opacity-100" : "opacity-0"}`} />
+        {/* Clears the wall behind the words, then lets go of it. */}
+        <div className="absolute inset-y-0 left-0 w-[60%] bg-[linear-gradient(90deg,var(--wall)_60%,color-mix(in_srgb,var(--wall)_82%,transparent)_70%,color-mix(in_srgb,var(--wall)_34%,transparent)_85%,transparent)] max-lg:hidden" />
         <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-wall to-transparent lg:hidden" />
       </div>
-      <div className="lg:order-1">{children}</div>
+      <div className="relative lg:pointer-events-none lg:z-10 lg:col-start-1 lg:row-start-1 lg:w-[47%] lg:[&>*]:pointer-events-auto">{children}</div>
     </div>
   );
 }

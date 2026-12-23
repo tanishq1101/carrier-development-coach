@@ -22,7 +22,7 @@ export default async function InterviewPage({ searchParams }: PageProps<"/dashbo
   const done = all.filter((i) => i.status === "completed");
   return (
     <>
-      <PageHead title="Interview">Spoken or typed answers against a clock, marked on whether you covered the point, how specific you were, your reasoning and your structure.</PageHead>
+      <PageHead art="interview" title="Interview">Spoken or typed answers against a clock, marked on whether you covered the point, how specific you were, your reasoning and your structure.</PageHead>
       {active && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn-wash px-5 py-4">
           <p className="text-sm">

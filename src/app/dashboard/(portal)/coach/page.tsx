@@ -15,7 +15,7 @@ export default async function CoachPage() {
         It has read your resume, skill check, plan, jobs and last interview. The same conversation opens beside every other tab.
         {!aiEnabled() && " No AI model is connected yet, so it answers from built-in rules and says so when it can't."}
       </PageHead>
-      <CoachChat tab="coach" className="h-[calc(100dvh-19rem)] min-h-[28rem] rounded-lg border border-line bg-surface" />
+      <CoachChat tab="coach" className="h-[calc(100dvh-19rem)] min-h-[28rem] rounded-lg border border-line/70 bg-surface shadow-panel" />
     </>
   );
 }

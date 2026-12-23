@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BandIcon, Meter } from "@/components/ui/charts";
+import { BandIcon, Meter, ScoreDial } from "@/components/ui/charts";
 import { ButtonLink, Empty, PageHead, Panel } from "@/components/ui/primitives";
 import { SourceNote } from "@/components/ui/source-note";
 import { day } from "@/lib/format";
@@ -39,18 +39,15 @@ export default async function ReportPage({ params }: PageProps<"/dashboard/inter
         All interviews
       </Link>
       <div className="mt-3" />
-      <PageHead title={`${row.role}${row.company ? ` at ${row.company}` : ""}`} action={<ButtonLink href="/dashboard/plan">See what went into your plan</ButtonLink>}>
+      <PageHead art="interview" title={`${row.role}${row.company ? ` at ${row.company}` : ""}`} action={<ButtonLink tone="brass" href="/dashboard/plan">See what went into your plan</ButtonLink>}>
         {row.secure ? "Secure" : "Practice"} interview, {day(row.completedAt ?? row.createdAt)}.
       </PageHead>
       <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
         <div className="grid gap-6">
           <Panel>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <p className="display tabular text-[4.5rem]">
-                {r.score}
-                <span className="text-[1.25rem] font-normal tracking-normal text-soft"> / 100</span>
-              </p>
-              <p className="flex items-center gap-2 font-semibold">
+              <ScoreDial score={r.score} label="Interview score" unit="out of 100" className="size-36" />
+              <p className="flex items-center gap-2 text-[1.25rem] font-semibold">
                 <BandIcon score={r.score} className="size-5" />
                 {r.verdict}
               </p>
@@ -63,7 +60,7 @@ export default async function ReportPage({ params }: PageProps<"/dashboard/inter
                     <span className="font-medium">{DIMENSIONS[k]}</span>
                     <span className="tabular">{Math.round(v * 10) / 10} of 10</span>
                   </p>
-                  <Meter value={v} max={10} label={DIMENSIONS[k]} className="mt-1.5" />
+                  <Meter value={v} max={10} label={DIMENSIONS[k]} graded className="mt-1.5" />
                 </li>
               ))}
             </ul>

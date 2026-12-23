@@ -12,12 +12,34 @@ export function BandIcon({ score, className }: { score: number; className?: stri
   return <Icon className={clsx("shrink-0", INK[b], className ?? "size-4")} aria-hidden="true" />;
 }
 
-/** One measure against its maximum. */
-export function Meter({ value, max = 100, label, className }: { value: number; max?: number; label: string; className?: string }) {
+const FILL = { good: "var(--good)", warn: "var(--brass)", bad: "var(--bad)" };
+
+/** A score as a dial. The number is always printed, and the caller puts the verdict in words beside it. */
+export function ScoreDial({ score, tone = band(score), label, unit, className }: { score: number; tone?: keyof typeof FILL; label: string; unit?: string; className?: string }) {
+  // Three quarters of a circle, open at the bottom. pathLength makes the whole track 100 units long.
+  const arc = "M 21.72 78.28 A 40 40 0 1 1 78.28 78.28";
+  return (
+    <svg viewBox="0 0 100 100" role="img" aria-label={`${label}: ${score} out of 100`} className={clsx("shrink-0", className ?? "size-32")}>
+      <path d={arc} fill="none" stroke="var(--sunk)" strokeWidth="9" strokeLinecap="round" />
+      {score > 0 && <path d={arc} fill="none" stroke={FILL[tone]} strokeWidth="9" strokeLinecap="round" pathLength={100} strokeDasharray="100 200" strokeDashoffset={100 - Math.min(100, score)} className="[animation:sweep_900ms_cubic-bezier(0.2,0.7,0.2,1)_backwards]" />}
+      <text x="50" y={unit ? 46 : 52} textAnchor="middle" dominantBaseline="central" fontSize={unit ? 31 : 34} fontWeight="720" fill="var(--ink)" style={{ fontStretch: "112%", letterSpacing: "-0.04em" }}>
+        {score}
+      </text>
+      {unit && (
+        <text x="50" y="73" textAnchor="middle" fontSize="10.5" fill="var(--soft)">
+          {unit}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/** One measure against its maximum. `graded` colours it by how good it is, for scores but not for plain amounts. */
+export function Meter({ value, max = 100, label, className, graded }: { value: number; max?: number; label: string; className?: string; graded?: boolean }) {
   const share = Math.max(0, Math.min(1, max ? value / max : 0));
   return (
-    <div role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label} title={`${label}: ${value} of ${max}`} className={clsx("h-2 overflow-hidden rounded-sm bg-sunk", className)}>
-      <div className="h-full rounded-r-sm bg-dado dark:bg-link" style={{ width: `${share * 100}%` }} />
+    <div role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label} title={`${label}: ${value} of ${max}`} className={clsx("h-2 overflow-hidden rounded-full bg-sunk", className)}>
+      <div className={clsx("h-full origin-left animate-fill rounded-full", !graded && "bg-dado dark:bg-link")} style={{ width: `${share * 100}%`, background: graded ? FILL[band(share * 100)] : undefined }} />
     </div>
   );
 }

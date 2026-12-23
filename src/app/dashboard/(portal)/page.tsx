@@ -39,26 +39,30 @@ export default async function Overview() {
 
   return (
     <>
-      <PageHead title={`Cycle ${cycle.number}: ${profile.targetRole}`}>
+      <PageHead
+        art={view.current ?? "overview"}
+        title={`Cycle ${cycle.number}: ${profile.targetRole}`}
+        below={
+          <div className="relative grid gap-5 border-t border-on-dado/20 bg-banner/75 p-6 backdrop-blur-md sm:grid-cols-[auto_1fr_auto] sm:items-center sm:px-8">
+            <StageGlyph index={view.current ? STAGES.indexOf(view.current) : 5} done className="size-14 max-sm:hidden" />
+            <div>
+              <h2 className="text-[1.375rem]">{view.next.title}</h2>
+              <p className="mt-1 max-w-[62ch] text-sm text-on-dado/90">{view.next.detail}</p>
+            </div>
+            {view.complete ? (
+              <ActButton tone="brass" size="lg" action={closeCycle} busy="Closing cycle" done={`Cycle ${cycle.number} closed. You're one floor up.`}>
+                {view.next.action}
+              </ActButton>
+            ) : (
+              <ButtonLink href={view.next.href} tone="brass" size="lg">
+                {view.next.action}
+              </ButtonLink>
+            )}
+          </div>
+        }
+      >
         Started {day(cycle.startedAt)}.{last && ` Last cycle closed at ${last.readiness}.`}
       </PageHead>
-
-      <section className="mb-6 grid gap-6 rounded-lg bg-dado p-6 text-on-dado sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-8">
-        <StageGlyph index={view.current ? STAGES.indexOf(view.current) : 5} done className="size-16 sm:size-20" />
-        <div>
-          <h2 className="text-[1.5rem]">{view.next.title}</h2>
-          <p className="mt-1.5 max-w-[58ch] text-on-dado/85">{view.next.detail}</p>
-        </div>
-        {view.complete ? (
-          <ActButton tone="brass" size="lg" action={closeCycle} busy="Closing cycle" done={`Cycle ${cycle.number} closed. You're one floor up.`}>
-            {view.next.action}
-          </ActButton>
-        ) : (
-          <ButtonLink href={view.next.href} tone="brass" size="lg">
-            {view.next.action}
-          </ButtonLink>
-        )}
-      </section>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.7fr_1fr]">
         <Panel title="Readiness">

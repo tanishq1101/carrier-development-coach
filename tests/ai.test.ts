@@ -28,7 +28,7 @@ afterEach(() => {
 
 /** Settings are read once at start-up, so each provider needs a fresh copy of the module. */
 async function load(vars: Record<string, string>) {
-  for (const k of ["AI_PROVIDER", "AI_MODEL", "AI_BASE_URL", "AI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) vi.stubEnv(k, vars[k] ?? "");
+  for (const k of ["AI_PROVIDER", "AI_MODEL", "AI_BASE_URL", "AI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) vi.stubEnv(k, vars[k] ?? "");
   vi.resetModules();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   return import("@/server/ai");
@@ -54,6 +54,33 @@ describe("choosing a provider", () => {
     // OpenAI needs a model name as well.
     expect((await load({ OPENAI_API_KEY: "k" })).aiEnabled()).toBe(false);
     expect((await load({ OPENAI_API_KEY: "k", AI_MODEL: "m" })).aiProvider()).toMatchObject({ id: "openai", model: "m" });
+  });
+});
+
+describe("Gemini", () => {
+  const gemini = () => load({ GEMINI_API_KEY: "test-key", AI_BASE_URL: `${origin}/v1beta/openai` });
+  it("needs only the key, under any of the names Google uses", async () => {
+    for (const name of ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"])
+      expect((await load({ [name]: "k" })).aiProvider()).toMatchObject({ id: "gemini", key: "k", model: "gemini-helium", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" });
+  });
+  it("asks for JSON with light thinking", async () => {
+    const ai = await gemini();
+    reply = (res) => chat(res, '{"letter":"Hello"}');
+    expect(await ai.generateJson(ask)).toEqual({ letter: "Hello" });
+    expect(seen[0]).toMatchObject({ path: "/v1beta/openai/chat/completions", auth: "Bearer test-key", body: { model: "gemini-helium", reasoning_effort: "low", response_format: { type: "json_object" } } });
+  });
+  it("says in plain words why a key doesn't work", async () => {
+    const ai = await gemini();
+    reply = (res) => chat(res, "OK");
+    expect(await ai.testProvider()).toMatchObject({ ok: true });
+    // The exact shape Google sends for a wrong key.
+    reply = (res) => json(res, [{ error: { code: 400, message: "Please pass a valid API key", status: "INVALID_ARGUMENT" } }], 400);
+    expect((await ai.testProvider()).message).toContain("rejected the key");
+    reply = (res) => json(res, {}, 429);
+    expect((await ai.testProvider()).message).toContain("limit is used up");
+    reply = (res) => json(res, {}, 404);
+    expect((await ai.testProvider()).message).toContain("no model called gemini-helium");
+    expect(await (await load({})).testProvider()).toMatchObject({ ok: false });
   });
 });
 
