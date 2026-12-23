@@ -9,7 +9,7 @@ export default async function PortalLayout({ children }: LayoutProps<"/dashboard
   const user = await requireUser();
   const cycle = await currentCycle(user.id);
   return (
-    <PortalShell user={{ name: user.name, email: user.email }} cycle={{ number: cycle.number, stages: cycle.view.stages }}>
+    <PortalShell user={{ name: user.name, contact: user.email ?? user.phone }} cycle={{ number: cycle.number, stages: cycle.view.stages }}>
       {children}
     </PortalShell>
   );

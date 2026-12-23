@@ -3,7 +3,6 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/landing/legal-page";
 import { REPORT_URL, brand } from "@/lib/brand";
 import { aiProvider } from "@/server/ai";
-import { emailEnabled } from "@/server/services/email";
 import { SOURCES } from "@/server/services/listings";
 
 export const metadata: Metadata = { title: "Privacy policy", description: `What ${brand.name} stores about you, who else sees it, and how to get it out or delete it.` };
@@ -19,7 +18,7 @@ export default function Page() {
         <>
           <ul>
             <li>
-              <strong>Your account.</strong> Name, email, and your password in a scrambled form that can&rsquo;t be turned back into the password. If you sign in through Google or GitHub, the name, email and picture they send, and the access they grant for signing in.
+              <strong>Your account.</strong> Your name, picture, and the email or phone number you sign in with. Clerk, the sign-in service, holds these along with your password, in a scrambled form that can&rsquo;t be turned back into the password. This site keeps a copy of everything but the password. If you use Google, it sends your name, email and picture.
             </li>
             <li>
               <strong>Your resume.</strong> The text of each one you add and its results. The file itself is read once and not kept. That text usually includes your contact details and work history.
@@ -28,7 +27,7 @@ export default function Page() {
               <strong>What you do here.</strong> Target role, country and hours a week. Skill checks, plan, tracked jobs, notes, cover letters, interview answers and scores, messages with the coach, your portfolio, and your review if you write one.
             </li>
             <li>
-              <strong>Sign-in records.</strong> For each session, when it started, your IP address and your browser&rsquo;s name and version. Your IP address is also used to count sign-in attempts, so nobody can guess passwords at speed.
+              <strong>Sign-in records.</strong> Clerk records each device you sign in on, with its IP address, rough location and browser, so you can see them and sign them out, and so it can block people guessing passwords.
             </li>
           </ul>
           <p>Please leave out anything you don&rsquo;t need on a resume, such as ID numbers, your date of birth or health details.</p>
@@ -49,16 +48,14 @@ export default function Page() {
             <strong>Hosting.</strong> The site runs on Vercel and its data sits in a hosted Postgres database. Both process it so the site can work, and Vercel keeps short-term technical logs of requests.
           </li>
           <li>
+            <strong>Sign-in.</strong> Clerk runs sign-up, sign-in, codes and password resets, and sends the emails and text messages for them. It checks that a visitor is a person with a tool from Cloudflare. Clerk doesn&rsquo;t get your resume or anything else you do here.
+          </li>
+          <li>
             <strong>{model ? `The AI model, ${model}.` : "An AI model, when one is connected."}</strong> It gets the text a request needs: your resume for a review, your answers for marking, your results and question for the coach. A resume can contain your email and phone number, and they go with it. Your password is never sent. What a provider may do with the text depends on its plan. Google, for example, may use text sent on Gemini&rsquo;s free plan to improve its products, but not text sent on a paid plan.
           </li>
           <li>
             <strong>Job feeds.</strong> {feeds.slice(0, -1).join(", ")} and {feeds.at(-1)}, where switched on, get the role and country you search for. They don&rsquo;t get your name or your resume.
           </li>
-          {emailEnabled() && (
-            <li>
-              <strong>Email.</strong> Resend delivers password reset messages, so it gets your name and address when you ask for one.
-            </li>
-          )}
         </ul>
       ),
     },
@@ -96,7 +93,7 @@ export default function Page() {
       title: "Cookies and browser storage",
       body: (
         <>
-          <p>One cookie keeps you signed in. It lasts up to 14 days after your last visit and goes when you sign out. Signing in through Google or GitHub sets another for the few minutes that takes.</p>
+          <p>Clerk sets a few cookies to keep you signed in, normally for up to 7 days, and to tell a new device from one you&rsquo;ve used. Cloudflare may set one during its check. The home page doesn&rsquo;t load either of them.</p>
           <p>Your browser also remembers whether you chose light or dark, and holds an unfinished interview answer until you hand it in. There are no analytics, advertising or tracking cookies.</p>
         </>
       ),
@@ -107,7 +104,7 @@ export default function Page() {
       body: (
         <>
           <p>
-            Your data stays until you delete it. <Link href="/dashboard/settings" className="prose-link">Settings</Link> has a download of everything stored about you as one file, and a button that deletes the account and all of it from the live database straight away. Backups the database provider keeps can hold a copy for a limited time after that.
+            Your data stays until you delete it. <Link href="/dashboard/settings" className="prose-link">Settings</Link> has a download of everything stored about you as one file, and a button that deletes your sign-in at Clerk and all your data from the live database straight away. Backups the database provider keeps can hold a copy for a limited time after that.
           </p>
           <p>You can also delete single resumes, tasks, jobs, interviews and the coach conversation.</p>
         </>

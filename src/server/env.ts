@@ -12,12 +12,6 @@ const schema = z.object({
   ALLOW_EMBEDDED_DB: z.preprocess((v) => v === "1" || v === "true", z.boolean()),
   EMBEDDED_DB_DIR: z.preprocess(blank, z.string().default(path.join(process.cwd(), ".data", "pg"))),
 
-  AUTH_SECRET: optional,
-  GOOGLE_CLIENT_ID: optional,
-  GOOGLE_CLIENT_SECRET: optional,
-  GITHUB_CLIENT_ID: optional,
-  GITHUB_CLIENT_SECRET: optional,
-
   AI_PROVIDER: z.preprocess(blank, z.enum(["gemini", "groq", "anthropic", "openai", "custom"]).optional()),
   AI_MODEL: optional,
   AI_BASE_URL: optional,
@@ -29,9 +23,6 @@ const schema = z.object({
 
   ADZUNA_APP_ID: optional,
   ADZUNA_APP_KEY: optional,
-
-  RESEND_API_KEY: optional,
-  EMAIL_FROM: optional,
 });
 
 /** Other names the same setting goes by: Vercel's database integrations and Google's own docs differ. */

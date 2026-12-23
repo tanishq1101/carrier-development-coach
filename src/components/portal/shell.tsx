@@ -1,5 +1,6 @@
 "use client";
 
+import { useClerk } from "@clerk/nextjs";
 import clsx from "clsx";
 import { BriefcaseBusiness, Check, LayoutDashboard, LogOut, Menu, MessageSquareText, Search, Settings, X } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { CoachChat } from "@/components/coach/chat";
 import { Loader, Logo, StageGlyph } from "@/components/stair-glyph";
 import { ThemeToggle } from "@/components/theme";
 import { LinkHint } from "@/components/ui/link-hint";
-import { authClient } from "@/lib/auth-client";
 import { LEGAL, brand } from "@/lib/brand";
 import { TABS, tabFor, type Tab } from "@/lib/tabs";
 import { STAGES, type StageStatus } from "@/server/engines/cycle";
@@ -17,7 +17,7 @@ import { CommandMenu } from "./command-menu";
 
 const ICONS: Partial<Record<Tab["id"], typeof Settings>> = { overview: LayoutDashboard, coach: MessageSquareText, portfolio: BriefcaseBusiness, settings: Settings };
 
-type Props = { user: { name: string; email: string }; cycle: { number: number; stages: StageStatus[] }; children: ReactNode };
+type Props = { user: { name: string; contact: string | null }; cycle: { number: number; stages: StageStatus[] }; children: ReactNode };
 
 const STAGE_TABS = TABS.filter((t) => t.stage);
 const OTHER_TABS = TABS.filter((t) => !t.stage && t.id !== "overview");
@@ -45,12 +45,14 @@ function NavLink({ tab, active, state, onNavigate }: { tab: Tab; active: boolean
 }
 
 function SignOut({ className, label }: { className: string; label?: boolean }) {
+  const clerk = useClerk();
   const [busy, setBusy] = useState(false);
   const leave = () => {
     setBusy(true);
     // A full load, so nothing from the account stays in memory on a shared computer.
+    // Clerk would go to the home page as well, unless it is given something else to do.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    void authClient.signOut().finally(() => window.location.assign("/"));
+    void clerk.signOut(() => window.location.assign("/")).catch(() => setBusy(false));
   };
   return (
     <button type="button" onClick={leave} disabled={busy} aria-busy={busy || undefined} aria-label="Sign out" title="Sign out" className={className}>
@@ -124,7 +126,7 @@ export function PortalShell({ user, cycle, children }: Props) {
         <div className="mt-auto flex items-center gap-1 pt-6">
           <div className="min-w-0 grow px-3">
             <p className="truncate text-sm font-semibold">{user.name}</p>
-            <p className="truncate text-xs text-on-dado-soft">{user.email}</p>
+            <p className="truncate text-xs text-on-dado-soft">{user.contact}</p>
           </div>
           <SignOut className="grid size-10 place-items-center rounded-md hover:bg-dado-deep" />
         </div>

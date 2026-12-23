@@ -6,7 +6,7 @@ It replaces the resume analyser, skill suggester, mock interviewer and gateway p
 
 ## Run it
 
-Needs Node 22 or newer. No database or keys required.
+Needs Node 22 or newer and a free [Clerk](https://dashboard.clerk.com) account for sign-in. No database required.
 
 ```bash
 npm install
@@ -16,7 +16,14 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and create an account. Data goes into an embedded Postgres in `.data/`. Delete that folder to start clean.
+Before that, put your Clerk test keys in `.env.local`. They are on the API keys page:
+
+```bash
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+```
+
+Open http://localhost:3000 and create an account. An address with `+clerk_test` in it, such as `me+clerk_test@example.com`, sends no email and accepts the code 424242. Data goes into an embedded Postgres in `.data/`. Delete that folder to start clean.
 
 ## Add an AI key
 
@@ -46,7 +53,7 @@ Claude's default model here requires 30-day data retention on your Anthropic acc
 | Interview | Practice or secure mode, spoken or typed, with a report |
 | Coach | Answers from your own results. Also opens beside every other tab |
 | Portfolio | A public page built from your resume |
-| Settings | Target role, password, leaving a review, data download, account deletion |
+| Settings | Target role, sign-in details, leaving a review, data download, account deletion |
 
 ## Approve a review
 
@@ -66,15 +73,31 @@ They live in `src/app/terms/page.tsx` and `src/app/privacy/page.tsx`. They descr
 1. Import this repository, or open the project if it exists.
 2. Under **Storage**, add **Neon** and connect it to the project. That sets `DATABASE_URL` for you.
 3. Under **Settings > Environment Variables**, add `GEMINI_API_KEY`.
-4. Redeploy. The build creates the tables, and the key that signs sessions is made on first use.
+4. Add the two live Clerk keys, as described under **Sign-in** below.
+5. Redeploy. The build creates the tables.
 
-The build also passes with no database. The site then opens, but sign-up says accounts aren't open until `DATABASE_URL` is set and the project is redeployed.
+The build also passes with no database. The site then opens, but sign-up says accounts aren't open until `DATABASE_URL` and the Clerk keys are set and the project is redeployed.
 
-After you add a custom domain, redeploy once. Sign-in only accepts the addresses Vercel listed when the site was built, so on a new domain it fails until then. Setting `APP_URL` to the domain does the same job.
+Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. On Neon, use the pooled address (`-pooler` in the host name) for `DATABASE_URL` and, if you can, the direct one for `DATABASE_URL_UNPOOLED`, which the migrations use.
 
-Any other Postgres works too: set `DATABASE_URL` yourself in place of step 2. On Neon, use the pooled address (`-pooler` in the host name) for `DATABASE_URL` and, if you can, the direct one for `DATABASE_URL_UNPOOLED`, which the migrations use. Setting `AUTH_SECRET` is optional.
+On any other host, run `npm run db:migrate && npm run build && npm start`, set `APP_URL`.
 
-On any other host, run `npm run db:migrate && npm run build && npm start`, set `APP_URL`, and put it behind a proxy that sets `x-forwarded-for`, because sign-in limits count by address.
+## Sign-in
+
+[Clerk](https://clerk.com) runs sign-up, sign-in, email and phone codes, Google, password resets and the list of signed-in devices. To go live:
+
+1. In the Clerk dashboard, open the app, choose **Create production instance** and clone the development settings. Give it the domain the site runs on.
+2. Add the DNS records Clerk lists under **Domains**. Wait until each one is verified and the certificates are issued.
+3. **Google:** in Google Cloud, create an OAuth client of type *Web application*. Add the site's address as an origin and the redirect address Clerk shows. Paste the client ID and secret into Clerk, and set the consent screen to **In production**.
+4. **Phone:** text messages need Clerk's paid plan on a live site, and only US and Canadian numbers work until you switch other countries on under **SMS > Settings**. Without the plan, switch phone off in Clerk and the option disappears from the forms.
+5. Check that bot protection is on under **Attack protection**.
+6. In Vercel, add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`) for **Production**, then redeploy. The first key is built into the pages, so a new value does nothing until you do.
+
+Don't add test keys to preview deployments that share the live database. Test accounts would end up in it.
+
+Accounts made before Clerk are picked up when their owner signs in with the same verified email address. Their old password doesn't carry over, so they sign up again with that address, or use Google.
+
+Delete people from the app's own Settings page where you can. Deleting someone in the Clerk dashboard removes their sign-in but leaves their data in this database.
 
 ## Commands
 

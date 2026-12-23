@@ -36,18 +36,27 @@ const owner = () =>
     .references(() => user.id, { onDelete: "cascade" });
 
 /* ── Identity ─────────────────────────────────────────────────────────
-   Column names follow Better Auth's drizzle adapter. Every other table
-   hangs off user.id, so deleting a user removes everything they own. */
+   Clerk holds the sign-in. This row is the person inside the product, and
+   every other table hangs off user.id, so deleting it removes everything
+   they own. */
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  email: text("email").notNull().unique(),
+  /** Empty for accounts from before Clerk until their owner signs in again. */
+  clerkId: text("clerk_id").unique(),
+  /** A copy for display and export. Not unique: Clerk decides who holds an address. */
+  email: text("email"),
+  phone: text("phone"),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
+  syncedAt: timestamp("synced_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/* session, account, verification and server_secret belonged to the sign-in used before Clerk. Nothing reads
+   them now. They stay until every deployment runs on Clerk, so going back is possible, then can be dropped. */
 
 export const session = pgTable(
   "session",

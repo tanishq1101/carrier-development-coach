@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sessionSecret } from "@/server/auth";
 import { schema, type Db } from "@/server/db";
 import * as account from "@/server/services/account";
 import * as coach from "@/server/services/coach";
@@ -11,6 +10,7 @@ import * as jobs from "@/server/services/jobs";
 import * as plan from "@/server/services/plan";
 import * as portfolio from "@/server/services/portfolio";
 import { take } from "@/server/services/rate-limit";
+import * as users from "@/server/services/user";
 import * as profiles from "@/server/services/profile";
 import * as resumes from "@/server/services/resume";
 import * as reviews from "@/server/services/review";
@@ -40,12 +40,39 @@ async function runInterview(userId: string, over: Partial<Parameters<typeof inte
   return id;
 }
 
-describe("the key that signs sessions", () => {
-  it("is made once and then stays the same, even when two servers start together", async () => {
-    const [a, b] = await Promise.all([sessionSecret(db), sessionSecret(db)]);
-    expect(a).toBe(b);
-    expect(Buffer.from(a, "base64")).toHaveLength(32);
-    expect(await sessionSecret(db)).toBe(a);
+describe("connecting a Clerk sign-in to an account", () => {
+  const who = (clerkId: string, over: Partial<users.Identity> = {}): users.Identity => ({ clerkId, name: "Asha Rao", email: "asha@example.com", phone: null, image: null, ...over });
+
+  it("makes one account on the first visit, even when two pages load together", async () => {
+    const [a, b] = await Promise.all([users.connect(who("c1")), users.connect(who("c1"))]);
+    expect(a.id).toBe(b.id);
+    expect((await users.findByClerkId("c1"))?.name).toBe("Asha Rao");
+  });
+
+  it("gives an account from before Clerk back to its owner, whatever the capitals", async () => {
+    const back = await users.connect(who("c2", { email: "User-Meera@Example.com" }));
+    expect(back.id).toBe(meera.id);
+  });
+
+  it("never hands over an account that is already claimed", async () => {
+    const first = await users.connect(who("c3"));
+    const second = await users.connect(who("c4"));
+    expect(second.id).not.toBe(first.id);
+  });
+
+  it("doesn't match on a missing email, and takes people who only have a phone", async () => {
+    await db.insert(schema.user).values({ id: "no-email", name: "Old", email: null });
+    const a = await users.connect(who("c5", { name: null, email: null, phone: "+15555550100" }));
+    const b = await users.connect(who("c6", { name: null, email: null, phone: "+15555550101" }));
+    expect(new Set([a.id, b.id, "no-email"]).size).toBe(3);
+    expect(a).toMatchObject({ name: "New member", email: null, phone: "+15555550100" });
+  });
+
+  it("reads details again after ten minutes", async () => {
+    const row = await users.connect(who("c7"));
+    expect(users.isStale(row)).toBe(false);
+    expect(users.isStale({ syncedAt: new Date(Date.now() - 11 * 60_000) })).toBe(true);
+    expect((await users.refresh(row.id, who("c7", { name: "Asha R", email: "new@example.com" })))?.email).toBe("new@example.com");
   });
 });
 
@@ -326,11 +353,11 @@ describe("reviews", () => {
   });
 });
 
-describe("sign-in limits", () => {
+describe("limits", () => {
   it("holds when many requests arrive at once", async () => {
-    const tries = await Promise.all(Array.from({ length: 12 }, () => take("auth:1.2.3.4/sign-in/email", 5, 300)));
+    const tries = await Promise.all(Array.from({ length: 12 }, () => take("ai:one", 5, 300)));
     expect(tries.filter((t) => t.allowed)).toHaveLength(5);
     expect(tries.at(-1)!.retryAfter).toBeGreaterThan(0);
-    expect((await take("auth:5.6.7.8/sign-in/email", 5, 300)).allowed).toBe(true);
+    expect((await take("ai:two", 5, 300)).allowed).toBe(true);
   });
 });

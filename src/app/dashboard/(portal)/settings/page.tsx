@@ -1,13 +1,12 @@
 import { CheckCircle2, CircleDashed, Download } from "lucide-react";
 import type { Metadata } from "next";
 import { ProfileForm } from "@/components/profile-form";
-import { DeleteAccount, PasswordForm } from "@/components/settings/account";
+import { DeleteAccount, ManageAccount } from "@/components/settings/account";
 import { ReviewForm } from "@/components/settings/review";
 import { TestKey } from "@/components/settings/test-key";
 import { PageHead, Panel } from "@/components/ui/primitives";
 import { aiEnabled, aiProvider } from "@/server/ai";
-import { requireUser } from "@/server/auth/session";
-import { hasPassword } from "@/server/services/account";
+import { freshUser } from "@/server/auth/session";
 import { getProfile } from "@/server/services/profile";
 import { latestResume } from "@/server/services/resume";
 import { myReview } from "@/server/services/review";
@@ -16,8 +15,8 @@ import { testAi } from "./actions";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const user = await requireUser();
-  const [profile, password, review, resume] = await Promise.all([getProfile(user.id), hasPassword(user.id), myReview(user.id), latestResume(user.id)]);
+  const user = await freshUser();
+  const [profile, review, resume] = await Promise.all([getProfile(user.id), myReview(user.id), latestResume(user.id)]);
   const ai = aiEnabled();
   return (
     <>
@@ -52,10 +51,17 @@ export default async function SettingsPage() {
               </div>
               <div>
                 <dt className="text-soft">Email</dt>
-                <dd className="break-all font-medium">{user.email}</dd>
+                <dd className="break-all font-medium">{user.email ?? "None added"}</dd>
               </div>
+              {user.phone && (
+                <div>
+                  <dt className="text-soft">Phone</dt>
+                  <dd className="font-medium">{user.phone}</dd>
+                </div>
+              )}
             </dl>
-            {password ? <PasswordForm /> : <p className="text-sm text-soft">You sign in through Google or GitHub, so there is no password here.</p>}
+            <ManageAccount />
+            <p className="mt-3 text-sm text-soft">Change your name, email, phone or password, link Google, and sign out other devices.</p>
           </Panel>
           <Panel title="Your data">
             <p className="mb-4 text-sm text-soft">One file with everything stored about you.</p>
@@ -63,7 +69,7 @@ export default async function SettingsPage() {
               <Download className="size-4" aria-hidden="true" /> Download my data
             </a>
             <div className="mt-6 border-t border-line pt-5">
-              <DeleteAccount hasPassword={password} />
+              <DeleteAccount />
             </div>
           </Panel>
         </div>
