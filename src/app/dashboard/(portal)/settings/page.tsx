@@ -61,7 +61,7 @@ export default async function SettingsPage() {
               )}
             </dl>
             <ManageAccount />
-            <p className="mt-3 text-sm text-soft">Change your name, email, phone or password, link Google, and sign out other devices.</p>
+            <p className="mt-3 text-sm text-soft">Change your name, email or password, link Google, and sign out other devices.</p>
           </Panel>
           <Panel title="Your data">
             <p className="mb-4 text-sm text-soft">One file with everything stored about you.</p>

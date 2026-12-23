@@ -84,12 +84,12 @@ On any other host, run `npm run db:migrate && npm run build && npm start`, set `
 
 ## Sign-in
 
-[Clerk](https://clerk.com) runs sign-up, sign-in, email and phone codes, Google, password resets and the list of signed-in devices. To go live:
+[Clerk](https://clerk.com) runs sign-up, sign-in, email codes, Google, password resets and the list of signed-in devices. To go live:
 
 1. In the Clerk dashboard, open the app, choose **Create production instance** and clone the development settings. Give it the domain the site runs on.
 2. Add the DNS records Clerk lists under **Domains**. Wait until each one is verified and the certificates are issued.
 3. **Google:** in Google Cloud, create an OAuth client of type *Web application*. Add the site's address as an origin and the redirect address Clerk shows. Paste the client ID and secret into Clerk, and set the consent screen to **In production**.
-4. **Phone:** text messages need Clerk's paid plan on a live site, and only US and Canadian numbers work until you switch other countries on under **SMS > Settings**. Without the plan, switch phone off in Clerk and the option disappears from the forms.
+4. **Phone (optional):** phone sign-in is off. The code supports it, but text messages need Clerk's paid plan on a live site, and only US and Canadian numbers work until you switch other countries on under **SMS > Settings**. If you turn it on, mention phone numbers and text messages in the terms and privacy pages too.
 5. Check that bot protection is on under **Attack protection**.
 6. In Vercel, add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`) for **Production**, then redeploy. The first key is built into the pages, so a new value does nothing until you do.
 

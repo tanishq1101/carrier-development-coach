@@ -18,7 +18,7 @@ export default function Page() {
         <>
           <ul>
             <li>
-              <strong>Your account.</strong> Your name, picture, and the email or phone number you sign in with. Clerk, the sign-in service, holds these along with your password, in a scrambled form that can&rsquo;t be turned back into the password. This site keeps a copy of everything but the password. If you use Google, it sends your name, email and picture.
+              <strong>Your account.</strong> Your name, picture, and the email address you sign in with. Clerk, the sign-in service, holds these along with your password, in a scrambled form that can&rsquo;t be turned back into the password. This site keeps a copy of everything but the password. If you use Google, it sends your name, email and picture.
             </li>
             <li>
               <strong>Your resume.</strong> The text of each one you add and its results. The file itself is read once and not kept. That text usually includes your contact details and work history.
@@ -48,7 +48,7 @@ export default function Page() {
             <strong>Hosting.</strong> The site runs on Vercel and its data sits in a hosted Postgres database. Both process it so the site can work, and Vercel keeps short-term technical logs of requests.
           </li>
           <li>
-            <strong>Sign-in.</strong> Clerk runs sign-up, sign-in, codes and password resets, and sends the emails and text messages for them. It checks that a visitor is a person with a tool from Cloudflare. Clerk doesn&rsquo;t get your resume or anything else you do here.
+            <strong>Sign-in.</strong> Clerk runs sign-up, sign-in, codes and password resets, and sends the emails for them. It checks that a visitor is a person with a tool from Cloudflare. Clerk doesn&rsquo;t get your resume or anything else you do here.
           </li>
           <li>
             <strong>{model ? `The AI model, ${model}.` : "An AI model, when one is connected."}</strong> It gets the text a request needs: your resume for a review, your answers for marking, your results and question for the coach. A resume can contain your email and phone number, and they go with it. Your password is never sent. What a provider may do with the text depends on its plan. Google, for example, may use text sent on Gemini&rsquo;s free plan to improve its products, but not text sent on a paid plan.

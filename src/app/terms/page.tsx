@@ -21,7 +21,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li>You must be at least 16, or the age your country requires to agree to this yourself if that&rsquo;s higher.</li>
-        <li>Use an email address or phone number that&rsquo;s yours, and keep your password and codes to yourself.</li>
+        <li>Use an email address that&rsquo;s yours, and keep your password and codes to yourself.</li>
         <li>One account is for one person. What happens under it is your responsibility, so change your password if you think someone else has it.</li>
       </ul>
     ),
